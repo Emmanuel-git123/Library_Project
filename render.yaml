@@ -1,0 +1,42 @@
+# Render Blueprint for the ethesis@nitt API.
+# In Render: New > Blueprint > pick this repo. Render reads this file, creates
+# the service, and asks for every value marked `sync: false`. Secrets are typed
+# into Render's dashboard and never committed. See docs/deploy.md.
+services:
+  - type: web
+    name: ethesis-api
+    runtime: node
+    plan: free            # sleeps after ~15 min idle; first request then takes up to a minute
+    region: singapore     # closest Render region to India
+    rootDir: Backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health   # added in ticket 08
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true        # Render makes a long random secret
+      - key: TRUST_PROXY           # browser -> Vercel rewrite -> Render proxy -> Express: 2 hops.
+        value: "2"                 # Too low and all visitors share one IP in the login rate limit.
+      - key: COOKIE_SECURE         # login cookie only over HTTPS
+        value: "true"
+      - key: MONGO_URI             # Atlas mongodb+srv:// string, database "ethesis"
+        sync: false
+      - key: CORS_ORIGIN           # https://<app>.vercel.app (comma-separate several)
+        sync: false
+      - key: FRONTEND_URL          # https://<app>.vercel.app, used in invite links
+        sync: false
+      - key: AWS_REGION
+        value: ap-south-1
+      - key: AWS_BUCKET_NAME
+        sync: false
+      - key: AWS_ACCESS_KEY
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: BREVO_API_KEY         # Render's free tier blocks SMTP, so email goes over Brevo's HTTP API
+        sync: false
+      - key: EMAIL_FROM            # the sender address you verified in Brevo
+        sync: false

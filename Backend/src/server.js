@@ -11,7 +11,8 @@ connectDB()
     app.listen(config.port, () => {
       console.log(`API listening on port ${config.port}`);
     });
-    verifyMailer();
+    // Only Gmail SMTP has a login worth checking at startup.
+    if (!config.email.brevoApiKey && config.email.user) verifyMailer();
   })
   .catch((error) => {
     console.error('Could not connect to MongoDB:', error.message);

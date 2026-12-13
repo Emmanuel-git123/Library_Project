@@ -41,6 +41,12 @@ const config = {
     username: process.env.LIBRARY_ADMIN_USERNAME || 'Library Admin',
   },
   email: {
+    // Production (Render): Brevo's HTTP API, because Render's free tier blocks SMTP.
+    brevoApiKey: process.env.BREVO_API_KEY,
+    // The verified Brevo sender. Falls back to EMAIL_USER.
+    from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+    fromName: process.env.EMAIL_FROM_NAME || 'NITT Library Admin',
+    // Local dev alternative: Gmail SMTP with an app password.
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
