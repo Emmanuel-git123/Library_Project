@@ -4,7 +4,7 @@
 
 - A thesis's `status` is now just **`draft`** or **`published`** (default `draft`). Publishing records `publishedAt` and `publishedBy`.
 - `allowDownload` is gone. It is replaced by **`consent: { given, recordedBy, recordedAt }`**: whether the Author gave Public Access Consent, which Admin recorded it, and when.
-- New endpoints, for an Admin or Head Admin of the thesis's own department:
+- New endpoints, for an active Admin or Head Admin of the thesis's own department. They are checked by ticket 04's `assertCanWrite`, the same guard as edit and delete:
   - `POST /api/thesis/:id/publish` emits **`ThesisPublished`**.
   - `PUT /api/thesis/:id/consent` with `{ "given": true | false }` emits **`ConsentChanged`**.
 - **`GET /api/thesis/pdf/:id`** (public) now goes through `thesisService.getReadLink`. It returns **404** for a draft, **403** without consent, and otherwise a link that expires in **10 minutes**.

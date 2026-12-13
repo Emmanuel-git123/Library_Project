@@ -34,7 +34,7 @@ function present(thesis) {
 // included. Everyone else (the public, the Library Admin) is a reader.
 const STAFF_ROLES = ['ADMIN', 'HEAD_ADMIN'];
 const isStaffOf = (viewer, departmentId) =>
-  Boolean(viewer && STAFF_ROLES.includes(viewer.role) && viewer.departmentId) &&
+  Boolean(viewer && STAFF_ROLES.includes(viewer.role) && viewer.status === 'active' && viewer.departmentId) &&
   String(viewer.departmentId) === String(departmentId?._id || departmentId);
 
 // What a reader may see of a thesis. The storage key and who recorded consent
@@ -48,7 +48,7 @@ function presentFor(thesis, viewer) {
 
 // Readers see only published theses; staff also see their department's drafts.
 function visibleTo(viewer) {
-  if (viewer && STAFF_ROLES.includes(viewer.role) && viewer.departmentId) {
+  if (viewer && STAFF_ROLES.includes(viewer.role) && viewer.status === 'active' && viewer.departmentId) {
     return { $or: [{ status: 'published' }, { departmentId: viewer.departmentId }] };
   }
   return { status: 'published' };
@@ -67,15 +67,50 @@ const hasContributor = (personId, role) => ({
   contributors: { $elemMatch: { person: personId, role } },
 });
 
+// Who may write theses: an active Admin or Head Admin, and only for their
+// own department. `actor` is the caller's login claims (role, status,
+// departmentId). Pass `departmentId` to also check a specific thesis's
+// department. Throws ForbiddenError (403) otherwise.
+const WRITER_ROLES = ['ADMIN', 'HEAD_ADMIN'];
+
+function assertCanWrite(actor, departmentId) {
+  if (!actor || !WRITER_ROLES.includes(actor.role) || !actor.departmentId) {
+    throw new ForbiddenError('Only department Admins can change theses');
+  }
+  if (actor.status !== 'active') throw new ForbiddenError('Account not active');
+  if (departmentId !== undefined && String(departmentId) !== String(actor.departmentId)) {
+    throw new ForbiddenError('This thesis belongs to another department');
+  }
+}
+
+// Loads a thesis for a write and checks the caller may change it.
+// 404 comes before 403, so a missing id never looks like a permissions problem.
+async function loadForWrite(id, actor) {
+  assertCanWrite(actor);
+  if (!mongoose.isValidObjectId(id)) throw new NotFoundError('Thesis not found');
+  const thesis = await Thesis.findById(id).select('departmentId').lean();
+  if (!thesis) throw new NotFoundError('Thesis not found');
+  assertCanWrite(actor, thesis.departmentId);
+  return thesis;
+}
+
 // Archives a thesis: validates it, stores the PDF, then saves ONE document.
+// The department is always the archiving Admin's own, whatever the form says.
 // The old code also pushed the thesis id onto every Person, a second write
 // that could fail halfway; the contributors list replaces that.
 // Every thesis starts as a draft; publishing is its own step. If the Author
 // has already told the Admin they consent, it is recorded with the archive.
 async function archive({ fields, authors, supervisors, pdf, storage, actor, consentGiven = false }) {
+  assertCanWrite(actor);
   const contributors = toContributors({ authors, supervisors });
-  const draft = new Thesis({ ...fields, contributors, pdfUrl: 'pending', status: 'draft' });
-  if (consentGiven) draft.consent = { given: true, recordedBy: actor, recordedAt: new Date() };
+  const draft = new Thesis({
+    ...fields,
+    departmentId: actor.departmentId,
+    contributors,
+    pdfUrl: 'pending',
+    status: 'draft',
+  });
+  if (consentGiven) draft.consent = { given: true, recordedBy: actor.id, recordedAt: new Date() };
   await draft.validate().catch((err) => {
     throw new ValidationError(err.message);
   });
@@ -84,7 +119,7 @@ async function archive({ fields, authors, supervisors, pdf, storage, actor, cons
   await domainEvents.emit('ThesisArchived', {
     thesisId: String(draft._id),
     departmentId: String(draft.departmentId),
-    archivedBy: actor ? String(actor) : null,
+    archivedBy: actor.id ? String(actor.id) : null,
   });
   return draft.toObject();
 }
@@ -121,17 +156,12 @@ async function getById(id, viewer = null) {
   return presentFor(thesis, viewer);
 }
 
-function assertStaffOf(actor, thesis) {
-  if (!isStaffOf(actor, thesis.departmentId)) {
-    throw new ForbiddenError("Only an Admin of this thesis's department can do this");
-  }
-}
-
 // Makes a draft public. Publishing twice is a no-op and emits nothing,
 // so a double click (or a retried request) can't announce it twice.
 async function publish(id, actor) {
+  assertCanWrite(actor);
   const thesis = await load(id);
-  assertStaffOf(actor, thesis);
+  assertCanWrite(actor, thesis.departmentId);
   if (thesis.status !== 'published') {
     thesis.status = 'published';
     thesis.publishedAt = new Date();
@@ -150,8 +180,9 @@ async function publish(id, actor) {
 // Only a real change is saved and announced.
 async function setConsent(id, given, actor) {
   if (typeof given !== 'boolean') throw new ValidationError('`given` must be true or false');
+  assertCanWrite(actor);
   const thesis = await load(id);
-  assertStaffOf(actor, thesis);
+  assertCanWrite(actor, thesis.departmentId);
   if (Boolean(thesis.consent?.given) !== given) {
     thesis.consent = { given, recordedBy: actor.id, recordedAt: new Date() };
     await thesis.save();
@@ -178,8 +209,10 @@ async function getReadLink(id, storage) {
   return storage.signedGetUrl(thesis.pdfUrl, READ_LINK_SECONDS);
 }
 
-async function update(id, { fields, authors, supervisors }) {
-  const changes = { ...fields };
+// A thesis can't change department: `departmentId` is dropped from the changes.
+async function update(id, { fields, authors, supervisors }, actor) {
+  await loadForWrite(id, actor);
+  const { departmentId, ...changes } = fields || {};
   if (authors !== undefined || supervisors !== undefined) {
     changes.contributors = toContributors({ authors, supervisors });
   }
@@ -194,7 +227,8 @@ async function update(id, { fields, authors, supervisors }) {
   return present(await populated(Thesis.findById(id)));
 }
 
-async function remove(id) {
+async function remove(id, actor) {
+  await loadForWrite(id, actor);
   await Thesis.findByIdAndDelete(id);
 }
 
@@ -212,6 +246,7 @@ async function peopleWithRole(role) {
 }
 
 module.exports = {
+  assertCanWrite,
   archive,
   list,
   getById,

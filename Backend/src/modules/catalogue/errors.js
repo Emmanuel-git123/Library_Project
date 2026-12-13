@@ -16,6 +16,8 @@ class NotFoundError extends Error {
   }
 }
 
+// The caller is logged in but may not touch this thesis, for example an
+// Admin from another department.
 class ForbiddenError extends Error {
   constructor(message) {
     super(message);
