@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { jwtDecode } from "jwt-decode";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, ALL } from "@/lib/api";
+import { useSession } from "@/lib/session";
 
 // Where an Admin publishes their department's theses and records
 // Public Access Consent. Drafts are visible here and nowhere public.
@@ -11,30 +11,25 @@ const AdminTheses = () => {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(null);
 
-  const token = localStorage.getItem("token");
-  const departmentId = (() => {
-    try {
-      return jwtDecode(token).departmentId;
-    } catch {
-      return undefined;
-    }
-  })();
-  const auth = { Authorization: `Bearer ${token}` };
+  // The login cookie goes with every request; the session says which
+  // department this Admin belongs to.
+  const { admin } = useSession();
+  const departmentId = admin?.departmentId;
 
   const load = useCallback(async () => {
+    if (!departmentId) return;
     try {
-      const res = await apiFetch("/api/thesis", { headers: { Authorization: `Bearer ${token}` } });
+      const res = await apiFetch(`/api/thesis?departmentId=${departmentId}&${ALL}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.message);
-      // The list also holds other departments' published theses; keep ours.
-      setTheses(data.required_thesis.filter((t) => (t.departmentId?._id || t.departmentId) === departmentId));
+      setTheses(data.required_thesis);
     } catch (err) {
       console.error(err);
       toast.error("Couldn't load theses");
     } finally {
       setLoading(false);
     }
-  }, [token, departmentId]);
+  }, [departmentId]);
 
   useEffect(() => {
     load();
@@ -55,7 +50,7 @@ const AdminTheses = () => {
     }
   };
 
-  const publish = (t) => act(t._id, "publish", { method: "POST", headers: auth }, "Published");
+  const publish = (t) => act(t._id, "publish", { method: "POST" }, "Published");
 
   const toggleConsent = (t) => {
     const given = !t.consent?.given;
@@ -64,7 +59,7 @@ const AdminTheses = () => {
       "consent",
       {
         method: "PUT",
-        headers: { ...auth, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ given }),
       },
       given ? "Consent recorded" : "Consent withdrawn",

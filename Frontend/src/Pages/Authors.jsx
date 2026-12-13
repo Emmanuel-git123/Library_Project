@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { apiFetch } from '@/lib/api';
+import { apiFetch, ALL } from '@/lib/api';
 
 const AUTHORS_PER_PAGE = 4;
 
@@ -16,7 +16,7 @@ const Authors = () => {
       try {
         // Persons who are an Author on at least one thesis (ADR 0001:
         // Author is a role on the thesis, not a kind of person).
-        const res = await apiFetch('/api/people?role=AUTHOR')
+        const res = await apiFetch(`/api/people?role=AUTHOR&${ALL}`)
         const data = await res.json()
 
         if (res.ok) {

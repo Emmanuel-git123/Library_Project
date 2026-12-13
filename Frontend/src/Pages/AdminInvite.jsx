@@ -17,12 +17,6 @@ const AdminInvite = () => {
     try {
       setLoading(true);
 
-      const token = localStorage.getItem("token");
-      if (!token) {
-        toast.error("You must be logged in");
-        return;
-      }
-
       const emailRegex = /\S+@\S+\.\S+/;
 
       if (!emailRegex.test(email)) {
@@ -34,7 +28,6 @@ const AdminInvite = () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ email }),
       });

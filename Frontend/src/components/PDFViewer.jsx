@@ -2,9 +2,13 @@ import React, { useEffect, useState } from "react";
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import { useParams } from "react-router-dom";
 import { Document, Page, pdfjs } from "react-pdf";
+import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { apiFetch } from '@/lib/api';
 import { authorNames } from '@/lib/people';
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+// The pdf.js worker ships with the app (Vite bundles it from react-pdf's own
+// pdfjs-dist), so the reader works on networks that block unpkg.com and the
+// worker's version always matches the library's.
+pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 const PDFViewer = () => {
   const { id } = useParams();
   const [fileUrl, setFileUrl] = useState(null);

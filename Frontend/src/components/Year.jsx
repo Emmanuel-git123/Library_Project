@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { apiFetch } from '@/lib/api';
+import { apiFetch, ALL } from '@/lib/api';
 
 const Year = () => {
     const [year, setYear] = useState([]);
@@ -12,7 +12,7 @@ const Year = () => {
     useEffect(() => {
         const fetchYear = async () => {
             try {
-                const response = await apiFetch(`/api/thesis`);
+                const response = await apiFetch(`/api/thesis?${ALL}`);
                 const data = await response.json();
                 console.log(data);
                 if (response.ok) {

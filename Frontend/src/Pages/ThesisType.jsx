@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { apiFetch } from '@/lib/api';
+import { apiFetch, ALL } from '@/lib/api';
 
 const ThesisType = () => {
   const [thesisTypes, setThesisTypes] = useState([])
@@ -10,7 +10,7 @@ const ThesisType = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const thesisRes = await apiFetch('/api/thesis')
+        const thesisRes = await apiFetch(`/api/thesis?${ALL}`)
         const thesisData = await thesisRes.json()
         
         if (thesisRes.ok) {
