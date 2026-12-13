@@ -91,6 +91,22 @@ describe('Library Admin invites a Head Admin', () => {
   });
 });
 
+describe('when the invite email fails', () => {
+  it('answers 502 and removes the invite so it can be sent again', async () => {
+    const cse = await Department.create({ name: 'CSE' });
+    const { token } = await makeAdmin('HEAD_ADMIN', cse._id, 'hod@nitt.edu');
+    mailer.useTransport(async () => { throw new Error('mail server down'); });
+
+    const res = await invite(token, { email: 'staff@nitt.edu' });
+
+    expect(res.status).toBe(502);
+    expect(await Invite.countDocuments()).toBe(0);
+
+    mailer.useTransport(async (msg) => { inbox.push(msg); });
+    expect((await invite(token, { email: 'staff@nitt.edu' })).status).toBe(201);
+  });
+});
+
 describe('Head Admin invites Admins', () => {
   it('invites an ADMIN into their own department', async () => {
     const cse = await Department.create({ name: 'CSE' });

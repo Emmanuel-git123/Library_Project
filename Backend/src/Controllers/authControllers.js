@@ -1,126 +1,49 @@
-const {Admin} = require("../../models/Admin");
-const {Invite} = require('../../models/Invite');
-const bcrypt = require("bcrypt");
-const {transporter} = require("../../config/nodemailer");
-const crypto = require("crypto");
-const jwt = require("jsonwebtoken");
-const { config } = require('../../config/env');
+// Thin controllers: read the request, call the access module, shape the reply.
+// The rules (who may invite whom, what an invite grants) live in
+// src/modules/access/inviteService.js.
+const { authService, inviteService, AccessError } = require('../modules/access');
 
-const generateToken = (user) => {
-    return jwt.sign(
-        {
-            id: user._id,
-            role: user.role,
-            status: user.status
-        },
-        config.jwtSecret,
-        {
-            expiresIn: "10h"
-        }
-    )
-}
+const fail = (res, error, what) => {
+    if (error instanceof AccessError) return res.status(error.status).json({ message: error.message });
+    console.error(`Error ${what}:`, error);
+    return res.status(500).json({ message: 'Internal server error' });
+};
 
-const userLogin = async(req,res)=>{
+const adminSummary = (admin) => ({
+    username: admin.username,
+    email: admin.email,
+    role: admin.role,
+    departmentId: admin.departmentId,
+});
+
+const userLogin = async (req, res) => {
     try {
-        const {email,password} = req.body;
-        if(!email||!password){
-            return res.status(400).json({message:"Missing required fields"});
-        }
-        const check_user=await Admin.findOne({email});
-        if(!check_user){
-            return res.status(404).json({ message: "User not found" });
-        }
-        if (check_user.status !== "active") {
-            return res.status(403).json({ message: "Account not active" });
-        }
-        const same_pass=await bcrypt.compare(password,check_user.password);
-        if(!same_pass){
-            return res.status(401).json({message:"Incorrect password"});
-        }
-        const token=generateToken(check_user);
-        res.status(200).json({message:"Login Successfull",token, admin:{username:check_user.username, email:check_user.email}});
+        const { admin, token } = await authService.login(req.body);
+        res.status(200).json({ message: 'Login Successfull', token, admin: adminSummary(admin) });
     } catch (error) {
-        console.error("Login error:", error);
-        res.status(500).json({ message: "Internal server error" });
-    }
-}
-
-const userRegister = async(req,res)=>{
-    try {
-        const {username,email,password,inviteToken}=req.body;
-        if(!username||!email||!password|| !inviteToken){
-            return res.status(400).json({message:"Missing required fields"});
-        }
-        const invite = await Invite.findOne({
-                token: inviteToken,
-                used: false,
-                expiresAt: { $gt: new Date() }
-            },  
-        );
-        if (!invite) {
-            return res.status(400).json({ message: "Invalid or expired invite" });
-        }
-        if (invite.email !== email) {
-            return res.status(403).json({ message: "Invite email mismatch" });
-        }
-
-        const already_registered=await Admin.findOne({email});
-        if(already_registered){
-            return res.status(409).json({message:"Email already exists"});
-        }
-        const hashPass=await bcrypt.hash(password,10);
-        const newAdmin=new Admin({username,email,password:hashPass,role: "ADMIN",status:"active"});
-        await newAdmin.save();
-                
-        invite.used = true;
-        await invite.save();
-        
-        res.status(200).json({message:"Admin successfully created",admin:{username:newAdmin.username,email:newAdmin.email}});
-    } catch (error) {
-        console.error("Error in creating user:", error);
-        res.status(500).json({ message: "Internal Server Error" });
-    }
-}
-
-const acceptInvite=async(req,res)=>{
-    try {
-        const {email}=req.body;
-        if(!email){
-            return res.status(400).json({message:"Email is required"});
-        }
-        const check_email=await Admin.findOne({email});
-        if(check_email){
-            return res.status(409).json({message:"Admin with this Email already exists."});
-        }
-        if (await Invite.findOne({ email, used: false, expiresAt: { $gt: new Date() } })) {
-            return res.status(409).json({ message: "Invite already sent" });
-        }
-
-        const token = crypto.randomBytes(32).toString("hex");
-        const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-        const inviteLink = `${config.frontendUrl}/register?inviteToken=${token}`;
-
-        await transporter.sendMail({
-        from: `"NITT Library Admin" <${config.email.user}>`,
-        to: email,
-        subject: "You are invited as Admin",
-        html: `<p>You have been invited as an admin. Click the link below to complete your registration:</p>
-                <a href="${inviteLink}">Accept Invite</a>
-                <p>This link expires in 24 hours.</p>`
-        });
-        const newInvite = new Invite({email,token,expiresAt,createdBy: req.user.id,});
-        await newInvite.save();
-
-        res.status(200).json({ message: "Invite sent successfully" });
-
-    } catch (error) {
-        console.error("Error sending invite:", error);
-        res.status(500).json({ message: "Internal server error" });
+        fail(res, error, 'logging in');
     }
 };
 
-module.exports={
-    userLogin,
-    userRegister,
-    acceptInvite
-}
+const userRegister = async (req, res) => {
+    try {
+        const admin = await inviteService.register(req.body);
+        res.status(201).json({ message: 'Admin successfully created', admin: adminSummary(admin) });
+    } catch (error) {
+        fail(res, error, 'registering');
+    }
+};
+
+const sendInvite = async (req, res) => {
+    try {
+        const invite = await inviteService.send(req.user, req.body);
+        res.status(201).json({
+            message: 'Invite sent successfully',
+            invite: { email: invite.email, role: invite.role, departmentId: invite.departmentId, expiresAt: invite.expiresAt },
+        });
+    } catch (error) {
+        fail(res, error, 'sending invite');
+    }
+};
+
+module.exports = { userLogin, userRegister, sendInvite };
