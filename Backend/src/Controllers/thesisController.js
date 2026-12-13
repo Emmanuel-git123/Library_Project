@@ -17,7 +17,8 @@ const idList = (value) => {
   }
 };
 
-// Only the fields an Admin may set; anything else in the body is ignored.
+// Only the fields an Admin may edit; anything else in the body is ignored.
+// Status and consent are not here: they change only through publish and consent.
 const thesisFields = (body) => {
   const fields = {
     title: body.title,
@@ -26,7 +27,6 @@ const thesisFields = (body) => {
     degreeType: body.degreeType,
     year: body.year === undefined ? undefined : Number(body.year),
     keywords: body.keywords === undefined ? undefined : idList(body.keywords),
-    allowDownload: body.allowDownload === undefined ? undefined : String(body.allowDownload) === 'true',
   };
   return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
 };
@@ -51,6 +51,7 @@ const createThesis = async (req, res) => {
       pdf: req.file,
       storage: ingestion.storage,
       actor: req.user?.id,
+      consentGiven: String(req.body.consent) === 'true',
     });
     res.status(201).json({ message: 'Thesis successfully created', thesis });
   } catch (error) {
@@ -60,7 +61,7 @@ const createThesis = async (req, res) => {
 
 const getAllThesis = async (req, res) => {
   try {
-    const theses = await thesisService.list(req.query);
+    const theses = await thesisService.list(req.query, req.user);
     res.status(200).json({ count: theses.length, required_thesis: theses });
   } catch (error) {
     sendError(res, 'getAllThesis')(error);
@@ -69,7 +70,7 @@ const getAllThesis = async (req, res) => {
 
 const getThesisById = async (req, res) => {
   try {
-    res.status(200).json({ thesis: await thesisService.getById(req.params.id) });
+    res.status(200).json({ thesis: await thesisService.getById(req.params.id, req.user) });
   } catch (error) {
     sendError(res, 'getThesisById')(error);
   }
@@ -97,13 +98,29 @@ const deleteThesis = async (req, res) => {
   }
 };
 
-// Ticket 05 adds the publish and consent checks here.
+// Public: 404 for a draft, 403 without consent, else a 10-minute link.
 const getSignedURL = async (req, res) => {
   try {
-    const thesis = await thesisService.getById(req.params.id);
-    res.json({ url: await ingestion.storage.signedGetUrl(thesis.pdfUrl, 600) });
+    res.json({ url: await thesisService.getReadLink(req.params.id, ingestion.storage) });
   } catch (error) {
     sendError(res, 'getSignedURL')(error);
+  }
+};
+
+const publishThesis = async (req, res) => {
+  try {
+    res.status(200).json({ thesis: await thesisService.publish(req.params.id, req.user) });
+  } catch (error) {
+    sendError(res, 'publishThesis')(error);
+  }
+};
+
+const setConsent = async (req, res) => {
+  try {
+    const thesis = await thesisService.setConsent(req.params.id, req.body?.given, req.user);
+    res.status(200).json({ thesis });
+  } catch (error) {
+    sendError(res, 'setConsent')(error);
   }
 };
 
@@ -115,4 +132,6 @@ module.exports = {
   updateThesis,
   extractMetadata,
   getSignedURL,
+  publishThesis,
+  setConsent,
 };

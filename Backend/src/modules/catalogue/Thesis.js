@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const ROLES = Object.freeze({ AUTHOR: 'AUTHOR', SUPERVISOR: 'SUPERVISOR' });
+const STATUSES = ['draft', 'published'];
 const DEGREE_TYPES = ['Btech', 'MA', 'MSc', 'MTech', 'MTech by Research', 'PhD'];
 
 // One link between a Person and this Thesis, saying which role they played.
@@ -29,19 +30,27 @@ const thesisSchema = new mongoose.Schema(
     pdfUrl: { type: String, required: true },
     keywords: [{ type: String }],
     year: { type: Number, required: true },
-    status: {
-      type: String,
-      enum: ['uploaded', 'extracting', 'awaiting_review', 'published'],
-      default: 'uploaded',
+    // A draft is seen only by Admins of its department. Publishing makes the
+    // thesis's metadata public. Week 2 may add an 'extracting' status first.
+    status: { type: String, enum: STATUSES, default: 'draft' },
+    publishedAt: { type: Date },
+    publishedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin' },
+    // Public Access Consent: the Author's permission for the public to read
+    // the full text. The Author tells an Admin, and the Admin records it here.
+    consent: {
+      given: { type: Boolean, default: false },
+      recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin' },
+      recordedAt: { type: Date },
     },
-    allowDownload: { type: Boolean, default: false },
   },
   { timestamps: true },
 );
 
 // Lets "theses where Person X is an Author" use an index instead of a scan.
 thesisSchema.index({ 'contributors.person': 1, 'contributors.role': 1 });
+// Public listings always filter on status.
+thesisSchema.index({ status: 1, year: -1 });
 
 const Thesis = mongoose.models.Thesis || mongoose.model('Thesis', thesisSchema);
 
-module.exports = { Thesis, ROLES, DEGREE_TYPES };
+module.exports = { Thesis, ROLES, DEGREE_TYPES, STATUSES };

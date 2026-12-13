@@ -14,6 +14,20 @@ function requireAuth(req, res, next) {
   }
 }
 
+// For public routes that show more to a logged-in Admin (e.g. their drafts).
+// A missing or bad token simply means "anonymous", never a 401.
+function optionalAuth(req, res, next) {
+  const header = req.headers.authorization;
+  if (header && header.startsWith('Bearer ')) {
+    try {
+      req.user = tokens.verify(header.slice('Bearer '.length));
+    } catch {
+      req.user = undefined;
+    }
+  }
+  return next();
+}
+
 // requireRole('LIBRARY_ADMIN') or requireRole('ADMIN', 'HEAD_ADMIN').
 // Use after requireAuth.
 const requireRole = (...roles) => (req, res, next) => {
@@ -22,4 +36,4 @@ const requireRole = (...roles) => (req, res, next) => {
   return next();
 };
 
-module.exports = { requireAuth, requireRole };
+module.exports = { requireAuth, optionalAuth, requireRole };

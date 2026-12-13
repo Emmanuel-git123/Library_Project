@@ -16,4 +16,12 @@ class NotFoundError extends Error {
   }
 }
 
-module.exports = { ValidationError, NotFoundError };
+class ForbiddenError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'ForbiddenError';
+    this.status = 403;
+  }
+}
+
+module.exports = { ValidationError, NotFoundError, ForbiddenError };
