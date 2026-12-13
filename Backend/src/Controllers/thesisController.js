@@ -1,6 +1,7 @@
 // Thin HTTP layer: parse the request, call thesisService, shape the reply.
 // The rules about theses live in src/modules/catalogue/thesisService.js.
-const { thesisService } = require('../modules/catalogue');
+const { thesisService, Person } = require('../modules/catalogue');
+const { Department } = require('../../models/Department');
 const ingestion = require('../modules/ingestion');
 const { sendError } = require('./sendError');
 
@@ -31,10 +32,19 @@ const thesisFields = (body) => {
   return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
 };
 
+// Reads the PDF's front matter and suggests existing Persons for the names it
+// finds. Replies { fields, missing, suggestions }; the Admin confirms on the form.
 const extractMetadata = async (req, res) => {
   if (!req.file) return res.status(400).json({ message: 'PDF file is required' });
   try {
-    res.status(200).json(await ingestion.extractMetadata(req.file.buffer));
+    const departments = await Department.find({}, 'name').lean();
+    const { fields, missing } = await ingestion.extractMetadata(req.file.buffer, { departments });
+    const rollNumber = fields.author && fields.author.rollNumber;
+    const or = [];
+    if (rollNumber) or.push({ rollNumber });
+    if (fields.departmentId) or.push({ departmentId: fields.departmentId });
+    const persons = or.length ? await Person.find({ $or: or }, 'name rollNumber departmentId').lean() : [];
+    res.status(200).json({ fields, missing, suggestions: ingestion.suggestPersons(fields, persons) });
   } catch (error) {
     console.error('Error extracting metadata:', error);
     res.status(500).json({ message: 'Metadata extraction failed' });

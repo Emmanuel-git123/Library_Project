@@ -23,6 +23,13 @@ const PersonCheckboxes = ({ people, selected, onChange }) => (
     </div>
 )
 
+// Shown under a field the PDF extraction couldn't fill, so the Admin checks it.
+const Missing = ({ show, children = "Not found in the PDF. Please fill this in." }) =>
+    show ? <p className="text-sm text-red-600 mb-1">{children}</p> : null;
+
+// Red outline on inputs the extraction left empty.
+const missingClass = (show) => (show ? ' border-red-500 border-2' : '');
+
 const Upload = () => {
     const [title, setTitle] = useState("");
     const [abstract, setAbstract] = useState("");
@@ -51,6 +58,11 @@ const Upload = () => {
     const [supervisorDept, setSupervisorDept] = useState("");
 
     const [consent,setConsent] = useState(false);
+
+    // What extraction found but couldn't fill in by itself (ticket 09).
+    const [missing, setMissing] = useState([]);
+    const [found, setFound] = useState({});
+    const isMissing = (field) => missing.includes(field);
 
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
@@ -102,13 +114,32 @@ const Upload = () => {
     useEffect(() => {
         if (location.state) {
             const { extractedMeta, pdfFile } = location.state;
-            setTitle(extractedMeta?.title || "");
-            setAbstract(extractedMeta?.abstract || "");
-            setKeywords(Array.isArray(extractedMeta?.keywords)? extractedMeta.keywords.join(", "): "");
-            setYear(extractedMeta?.year || "");
-            setDegree(extractedMeta?.degreeType || "");
+            const fields = extractedMeta?.fields || {};
+            const suggestions = extractedMeta?.suggestions || {};
+            setTitle(fields.title || "");
+            setAbstract(fields.abstract || "");
+            setKeywords(Array.isArray(fields.keywords)? fields.keywords.join(", "): "");
+            setYear(fields.year || "");
+            setDegree(fields.degreeType || "");
+            setDept(fields.departmentId || "");
+            // Suggested Persons start ticked; the Admin confirms or unticks them.
+            setAuthorIds(suggestions.authors || []);
+            setSupervisorIds(suggestions.supervisors || []);
+            // Pre-fill "Add a new author" with what the title page says.
+            setAuthorName(fields.author?.name || "");
+            setAuthorRollNumber(fields.author?.rollNumber || "");
+            setAuthorDept(fields.departmentId || "");
+            setSupervisorDept(fields.departmentId || "");
+            setMissing(extractedMeta?.missing || []);
+            setFound({
+                author: fields.author,
+                authorMatched: (suggestions.authors || []).length > 0,
+                supervisors: fields.supervisors || [],
+                supervisorsMatched: (suggestions.supervisors || []).length,
+                departmentName: fields.departmentName,
+                degreeText: fields.degreeText,
+            });
             setPdfFile(pdfFile || null);
-            console.log(extractedMeta?.text);
         }
     }, [location.state]);
 
@@ -307,10 +338,16 @@ const Upload = () => {
             <div className='flex flex-col'>
                 <Field.Root className='mb-2'>
                     <Field.Label>Title:</Field.Label>
-                    <Input value={title} onChange={(e) => setTitle(e.target.value)} type="text" className='border' />
+                    <Missing show={isMissing('title')} />
+                    <Input value={title} onChange={(e) => setTitle(e.target.value)} type="text" className={'border' + missingClass(isMissing('title'))} />
                     <Field.Label>Abstract:</Field.Label>
-                    <textarea value={abstract} onChange={(e) => setAbstract(e.target.value)} rows={6} className="border w-full"/>    
+                    <Missing show={isMissing('abstract')} />
+                    <textarea value={abstract} onChange={(e) => setAbstract(e.target.value)} rows={6} className={"border w-full" + missingClass(isMissing('abstract'))}/>    
                     <Field.Label>Author(s):</Field.Label>
+                    <Missing show={isMissing('author')} />
+                    <Missing show={!!found.author && !found.authorMatched}>
+                        The PDF names {found.author?.name}{found.author?.rollNumber ? ` (Roll No. ${found.author.rollNumber})` : ''}, who isn't on the list yet. Add them with "+ Add a new author".
+                    </Missing>
                     <div className="flex flex-wrap gap-2 mb-1">
                         <button
                             type="button"
@@ -322,6 +359,10 @@ const Upload = () => {
                     </div>
                     <PersonCheckboxes people={people} selected={authorIds} onChange={setAuthorIds} />
                     <Field.Label>Supervisor(s):</Field.Label>
+                    <Missing show={isMissing('supervisors')} />
+                    <Missing show={found.supervisors?.length > found.supervisorsMatched}>
+                        The PDF names {found.supervisors?.map((s) => s.name).join(', ')}. Tick the ones on the list, and add any who aren't.
+                    </Missing>
                     <div className="flex flex-wrap gap-2 mb-1">
                         <button
                             type="button"
@@ -333,7 +374,10 @@ const Upload = () => {
                     </div>
                     <PersonCheckboxes people={people} selected={supervisorIds} onChange={setSupervisorIds} />
                     <Field.Label>Department:</Field.Label>
-                    <NativeSelect.Root value={dept} onChange={handleDeptChange} className="border">
+                    <Missing show={isMissing('departmentId')}>
+                        {found.departmentName ? `The PDF says "${found.departmentName}", which matches no department. Please pick one.` : undefined}
+                    </Missing>
+                    <NativeSelect.Root value={dept} onChange={handleDeptChange} className={"border" + missingClass(isMissing('departmentId'))}>
                         <NativeSelect.Field>
                         <option value="">Select Department</option>
                         {departments.map((d) => (
@@ -346,6 +390,9 @@ const Upload = () => {
                     </NativeSelect.Root>
                     <div>
                         <label>Degree Type:</label>
+                        <Missing show={isMissing('degreeType')}>
+                            {found.degreeText ? `The PDF says "${found.degreeText}". Please pick the matching degree.` : undefined}
+                        </Missing>
                         <div>
                             {['Btech', 'MA', 'MSc','MTech','MTech by Research','PhD'].map((deg) => (
                                 <div key={deg}>
@@ -362,9 +409,11 @@ const Upload = () => {
                         </p>
                     )}
                     <label>Keywords:</label>
-                    <input value={keywords} onChange={(e) => setKeywords(e.target.value)} type="text" className='border w-full' />
+                    <Missing show={isMissing('keywords')} />
+                    <input value={keywords} onChange={(e) => setKeywords(e.target.value)} type="text" className={'border w-full' + missingClass(isMissing('keywords'))} />
                     <label>Year:</label>
-                    <input value={year} onChange={(e) => setYear(e.target.value)} type="number" placeholder="Enter year" className="border"/>
+                    <Missing show={isMissing('year')} />
+                    <input value={year} onChange={(e) => setYear(e.target.value)} type="number" placeholder="Enter year" className={"border" + missingClass(isMissing('year'))}/>
                 </Field.Root>
                 <FormControlLabel control={<Switch checked={consent} onChange={handleChange} />} label="The Author has given Public Access Consent (the public may read the full text)" />
             </div>
