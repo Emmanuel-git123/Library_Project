@@ -18,11 +18,11 @@ const idList = (value) => {
 };
 
 // Only the fields an Admin may set; anything else in the body is ignored.
+// departmentId is not one of them: it comes from the Admin's login.
 const thesisFields = (body) => {
   const fields = {
     title: body.title,
     abstract: body.abstract,
-    departmentId: body.departmentId,
     degreeType: body.degreeType,
     year: body.year === undefined ? undefined : Number(body.year),
     keywords: body.keywords === undefined ? undefined : idList(body.keywords),
@@ -50,7 +50,7 @@ const createThesis = async (req, res) => {
       supervisors: idList(req.body.supervisors) || [],
       pdf: req.file,
       storage: ingestion.storage,
-      actor: req.user?.id,
+      actor: req.user,
     });
     res.status(201).json({ message: 'Thesis successfully created', thesis });
   } catch (error) {
@@ -81,7 +81,7 @@ const updateThesis = async (req, res) => {
       fields: thesisFields(req.body),
       authors: idList(req.body.authors),
       supervisors: idList(req.body.supervisors),
-    });
+    }, req.user);
     res.status(200).json({ thesis });
   } catch (error) {
     sendError(res, 'updateThesis')(error);
@@ -90,7 +90,7 @@ const updateThesis = async (req, res) => {
 
 const deleteThesis = async (req, res) => {
   try {
-    await thesisService.remove(req.params.id);
+    await thesisService.remove(req.params.id, req.user);
     res.status(200).json({ message: 'Deleted successfully' });
   } catch (error) {
     sendError(res, 'deleteThesis')(error);

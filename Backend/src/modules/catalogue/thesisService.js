@@ -2,7 +2,7 @@
 // Controllers parse the request, call one function here, and shape the reply.
 const mongoose = require('mongoose');
 const { Thesis, ROLES } = require('./Thesis');
-const { ValidationError, NotFoundError } = require('./errors');
+const { ValidationError, NotFoundError, ForbiddenError } = require('./errors');
 const { domainEvents } = require('../events');
 
 const PERSON_FIELDS = 'name email rollNumber';
@@ -43,12 +43,46 @@ const hasContributor = (personId, role) => ({
   contributors: { $elemMatch: { person: personId, role } },
 });
 
+// Who may write theses: an active Admin or Head Admin, and only for their
+// own department. `actor` is the caller's login claims (role, status,
+// departmentId). Pass `departmentId` to also check a specific thesis's
+// department. Throws ForbiddenError (403) otherwise.
+const WRITER_ROLES = ['ADMIN', 'HEAD_ADMIN'];
+
+function assertCanWrite(actor, departmentId) {
+  if (!actor || !WRITER_ROLES.includes(actor.role) || !actor.departmentId) {
+    throw new ForbiddenError('Only department Admins can change theses');
+  }
+  if (actor.status !== 'active') throw new ForbiddenError('Account not active');
+  if (departmentId !== undefined && String(departmentId) !== String(actor.departmentId)) {
+    throw new ForbiddenError('This thesis belongs to another department');
+  }
+}
+
+// Loads a thesis for a write and checks the caller may change it.
+// 404 comes before 403, so a missing id never looks like a permissions problem.
+async function loadForWrite(id, actor) {
+  assertCanWrite(actor);
+  if (!mongoose.isValidObjectId(id)) throw new NotFoundError('Thesis not found');
+  const thesis = await Thesis.findById(id).select('departmentId').lean();
+  if (!thesis) throw new NotFoundError('Thesis not found');
+  assertCanWrite(actor, thesis.departmentId);
+  return thesis;
+}
+
 // Archives a thesis: validates it, stores the PDF, then saves ONE document.
+// The department is always the archiving Admin's own, whatever the form says.
 // The old code also pushed the thesis id onto every Person, a second write
 // that could fail halfway; the contributors list replaces that.
 async function archive({ fields, authors, supervisors, pdf, storage, actor }) {
+  assertCanWrite(actor);
   const contributors = toContributors({ authors, supervisors });
-  const draft = new Thesis({ ...fields, contributors, pdfUrl: 'pending' });
+  const draft = new Thesis({
+    ...fields,
+    departmentId: actor.departmentId,
+    contributors,
+    pdfUrl: 'pending',
+  });
   await draft.validate().catch((err) => {
     throw new ValidationError(err.message);
   });
@@ -57,7 +91,7 @@ async function archive({ fields, authors, supervisors, pdf, storage, actor }) {
   await domainEvents.emit('ThesisArchived', {
     thesisId: String(draft._id),
     departmentId: String(draft.departmentId),
-    archivedBy: actor ? String(actor) : null,
+    archivedBy: actor.id ? String(actor.id) : null,
   });
   return draft.toObject();
 }
@@ -82,8 +116,10 @@ async function getById(id) {
   return present(thesis);
 }
 
-async function update(id, { fields, authors, supervisors }) {
-  const changes = { ...fields };
+// A thesis can't change department: `departmentId` is dropped from the changes.
+async function update(id, { fields, authors, supervisors }, actor) {
+  await loadForWrite(id, actor);
+  const { departmentId, ...changes } = fields || {};
   if (authors !== undefined || supervisors !== undefined) {
     changes.contributors = toContributors({ authors, supervisors });
   }
@@ -97,7 +133,8 @@ async function update(id, { fields, authors, supervisors }) {
   return getById(id);
 }
 
-async function remove(id) {
+async function remove(id, actor) {
+  await loadForWrite(id, actor);
   await Thesis.findByIdAndDelete(id);
 }
 
@@ -114,4 +151,4 @@ async function peopleWithRole(role) {
   ]);
 }
 
-module.exports = { archive, list, getById, update, remove, peopleWithRole, ROLES };
+module.exports = { assertCanWrite, archive, list, getById, update, remove, peopleWithRole, ROLES };

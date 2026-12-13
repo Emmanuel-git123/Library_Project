@@ -4,7 +4,7 @@ const { Person } = require('./Person');
 const { Thesis, ROLES, DEGREE_TYPES } = require('./Thesis');
 const thesisService = require('./thesisService');
 const personService = require('./personService');
-const { ValidationError, NotFoundError } = require('./errors');
+const { ValidationError, NotFoundError, ForbiddenError } = require('./errors');
 
 module.exports = {
   Person,
@@ -15,4 +15,5 @@ module.exports = {
   personService,
   ValidationError,
   NotFoundError,
+  ForbiddenError,
 };
