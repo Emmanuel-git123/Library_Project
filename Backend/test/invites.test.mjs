@@ -170,7 +170,8 @@ describe('registering with an invite', () => {
     // The login token carries the role and department for later checks.
     const login = await request(app).post('/api/auth/login').send({ email: 'staff@nitt.edu', password: PASSWORD });
     expect(login.status).toBe(200);
-    const claims = tokens.verify(login.body.token);
+    const accessCookie = login.headers['set-cookie'].find((c) => c.startsWith('access_token='));
+    const claims = tokens.verify(accessCookie.split(';')[0].slice('access_token='.length));
     expect(claims.role).toBe('ADMIN');
     expect(claims.departmentId).toBe(String(cse._id));
   });

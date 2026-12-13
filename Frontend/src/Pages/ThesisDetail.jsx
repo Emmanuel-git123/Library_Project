@@ -14,11 +14,8 @@ const ThesisDetail = () => {
   useEffect(() => {
     const fetchThesis = async () => {
       try {
-        // An Admin's token lets them see their own department's drafts too.
-        const token = localStorage.getItem("token")
-        const thesisRes = await apiFetch(`/api/thesis/${id}`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        })
+        // An Admin's login cookie lets them see their own department's drafts too.
+        const thesisRes = await apiFetch(`/api/thesis/${id}`)
         const data = await thesisRes.json()
 
         if (thesisRes.ok) {

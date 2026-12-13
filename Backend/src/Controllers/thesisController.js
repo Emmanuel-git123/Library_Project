@@ -71,8 +71,15 @@ const createThesis = async (req, res) => {
 
 const getAllThesis = async (req, res) => {
   try {
-    const theses = await thesisService.list(req.query, req.user);
-    res.status(200).json({ count: theses.length, required_thesis: theses });
+    const { items, total, page, limit } = await thesisService.list(req.query, req.user);
+    res.status(200).json({
+      count: items.length,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+      required_thesis: items,
+    });
   } catch (error) {
     sendError(res, 'getAllThesis')(error);
   }
@@ -101,7 +108,7 @@ const updateThesis = async (req, res) => {
 
 const deleteThesis = async (req, res) => {
   try {
-    await thesisService.remove(req.params.id, req.user);
+    await thesisService.remove(req.params.id, req.user, { storage: ingestion.storage });
     res.status(200).json({ message: 'Deleted successfully' });
   } catch (error) {
     sendError(res, 'deleteThesis')(error);

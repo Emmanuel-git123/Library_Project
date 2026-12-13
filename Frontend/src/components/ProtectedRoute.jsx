@@ -1,12 +1,10 @@
 import { Navigate } from "react-router-dom";
+import { useSession } from "@/lib/session";
 
 const ProtectedRoute = ({ children }) => {
-  const token = localStorage.getItem("token");
-
-  if (!token || token === "undefined" || token === "null") {
-    return <Navigate to="/login" replace />;
-  }
-
+  const { admin, loading } = useSession();
+  if (loading) return null;
+  if (!admin) return <Navigate to="/login" replace />;
   return children;
 };
 

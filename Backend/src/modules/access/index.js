@@ -7,7 +7,18 @@ const authService = require('./authService');
 const { AccessError } = require('./errors');
 const { requireAuth, optionalAuth, requireRole } = require('./middleware');
 const { registerEmailHandlers } = require('./emailHandlers');
+const cookies = require('./cookies');
 
 registerEmailHandlers();
 
-module.exports = { tokens, mailer, inviteService, authService, AccessError, requireAuth, optionalAuth, requireRole };
+module.exports = {
+  tokens,
+  cookies,
+  mailer,
+  inviteService,
+  authService,
+  AccessError,
+  requireAuth,
+  optionalAuth,
+  requireRole,
+};

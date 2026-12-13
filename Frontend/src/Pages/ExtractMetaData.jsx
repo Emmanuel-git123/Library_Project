@@ -8,8 +8,7 @@ import { useNavigate } from 'react-router-dom'
 import LinearProgress from "@mui/material/LinearProgress";
 import Typography from "@mui/material/Typography";
 import PropTypes from "prop-types";
-import axios from "axios";
-import { apiUrl } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 
 function LinearProgressWithLabel(props) {
   return (
@@ -54,7 +53,6 @@ const ExtractMetaData = () => {
 
     const formData = new FormData();
     formData.append("pdf", file);
-    const token = localStorage.getItem("token");
 
     const intervalId = setInterval(() => {
       setProgress((prev) => {
@@ -66,11 +64,10 @@ const ExtractMetaData = () => {
     }, 400);
 
     try {
-      const res = await axios.post(
-        apiUrl("/api/thesis/extract"),
-        formData,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      const response = await apiFetch("/api/thesis/extract", { method: "POST", body: formData });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Extraction failed");
+      const res = { data };
       setProgress(100);
       toast.success("Metadata extracted!");
 

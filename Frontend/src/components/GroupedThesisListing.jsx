@@ -1,23 +1,18 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Trash } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { duration } from '@mui/material';
 import { apiFetch } from '@/lib/api';
+import { useSession } from '@/lib/session';
 import { authorNames } from '@/lib/people';
 import PersonLinks from '@/components/PersonLinks';
 
 const GroupedThesisListing = ({ theses, grouping = 'No Grouping' }) => {
-  const [token,setToken] = useState("");
+  const { admin } = useSession();
   const [showConfirm,setShowConfirm] = useState(false);
   const [selectedThesis,setSelectedThesis] = useState(null);
 
-  useEffect(()=>{
-    const token=localStorage.getItem("token");
-    if(token){
-      setToken(token);
-    }
-  },[])
   const groupedData = useMemo(() => {
     if (grouping === 'Creators') {
       const groups = {}
@@ -81,9 +76,6 @@ const GroupedThesisListing = ({ theses, grouping = 'No Grouping' }) => {
     try {
       const res=await apiFetch(`/api/thesis/${id}`,{
         method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
       })
       const data=await res.json();
       if(res.ok){
@@ -133,7 +125,7 @@ const GroupedThesisListing = ({ theses, grouping = 'No Grouping' }) => {
                     <span className="ml-2">({thesis.year})</span>
                   </div>
                   <div>
-                    {token&&<Trash onClick={()=>{
+                    {admin&&<Trash onClick={()=>{
                           setSelectedThesis(thesis._id)
                           setShowConfirm(true)
                         }}

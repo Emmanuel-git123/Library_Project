@@ -3,7 +3,7 @@ import Librarypic from '../assets/library.jpg'
 import { animate } from 'animejs'
 import Lib1 from '../assets/one.jpg'
 import StackedAreaChart from '@/components/StackedAreaChart'
-import { apiFetch } from '@/lib/api';
+import { apiFetch, ALL } from '@/lib/api';
 
 const About_Us = () => {
     // animate('.square', { x: '10rem' });
@@ -17,7 +17,7 @@ const About_Us = () => {
     useEffect(()=>{
         const fetchTheses=async()=>{
             try {
-                const res=await apiFetch('/api/thesis');
+                const res=await apiFetch(`/api/thesis?${ALL}`);
                 const data=await res.json();
                 
                 if(res.ok){

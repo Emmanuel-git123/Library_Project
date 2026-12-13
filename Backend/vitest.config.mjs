@@ -16,6 +16,9 @@ export default defineConfig({
       FRONTEND_URL: 'http://localhost:5173',
       EMAIL_USER: '',
       EMAIL_PASS: '',
+      // High enough that no test trips the login rate limit by accident;
+      // the rate-limit test builds its own app with a small limit.
+      AUTH_RATE_LIMIT: '1000',
     },
     testTimeout: 20000,
     hookTimeout: 60000,

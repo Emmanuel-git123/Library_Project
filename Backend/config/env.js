@@ -14,8 +14,19 @@ const config = {
     .filter(Boolean),
   mongoUri: process.env.MONGO_URI,
   jwtSecret: process.env.JWT_SECRET,
-  // How long a login lasts, in jsonwebtoken's format ("10h", "15m").
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '10h',
+  // How long each token lasts, in jsonwebtoken's format ("15m", "7d").
+  // The access token is short so a deactivated Admin is locked out quickly;
+  // the refresh token keeps them logged in without re-typing the password.
+  accessTokenTtl: process.env.ACCESS_TOKEN_TTL || '15m',
+  refreshTokenTtl: process.env.REFRESH_TOKEN_TTL || '7d',
+  // Login cookies are Secure (HTTPS only). Browsers still accept Secure
+  // cookies on http://localhost, so only turn this off for unusual setups.
+  cookieSecure: process.env.COOKIE_SECURE !== 'false',
+  // How many proxies sit in front of the API (Vercel, Render, nginx). Express
+  // uses it to find the caller's real IP address for the login rate limit.
+  trustProxy: process.env.TRUST_PROXY === undefined ? 1 : Number(process.env.TRUST_PROXY),
+  // Failed /api/auth attempts allowed per IP address per 15 minutes.
+  authRateLimit: Number(process.env.AUTH_RATE_LIMIT) || 10,
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
   aws: {
     region: process.env.AWS_REGION,
@@ -32,11 +43,6 @@ const config = {
   email: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
-  },
-  cloudinary: {
-    cloudName: process.env.CLOUDINARY_CLOUD_NAME,
-    apiKey: process.env.CLOUDINARY_API_KEY,
-    apiSecret: process.env.CLOUDINARY_API_SECRET,
   },
 };
 
