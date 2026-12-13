@@ -24,7 +24,7 @@ function archive(dept, { authors = [], supervisors = [] }) {
   vi.spyOn(storage, 'put').mockResolvedValue('thesis_pdfs/test.pdf');
   return request(app)
     .post('/api/thesis/create')
-    .set('Authorization', `Bearer ${tokens.admin()}`)
+    .set('Authorization', `Bearer ${tokens.admin({ departmentId: String(dept._id) })}`)
     .field('title', 'Graph neural networks for traffic')
     .field('abstract', 'We study traffic.')
     .field('departmentId', String(dept._id))
@@ -151,7 +151,10 @@ describe('editing contributors', () => {
     const a2 = await makePerson(dept._id, 'Bala Kumar');
     const thesis = await Thesis.create(thesisFields(dept._id, [author(a1)]));
     const put = (body) =>
-      request(app).put(`/api/thesis/${thesis._id}`).set('Authorization', `Bearer ${tokens.admin()}`).send(body);
+      request(app)
+        .put(`/api/thesis/${thesis._id}`)
+        .set('Authorization', `Bearer ${tokens.admin({ departmentId: String(dept._id) })}`)
+        .send(body);
 
     const ok = await put({ authors: [String(a1._id), String(a2._id)] });
     expect(ok.status).toBe(200);
@@ -168,7 +171,7 @@ describe('editing contributors', () => {
     const thesis = await Thesis.create(thesisFields(dept._id, [author(a1)]));
     const res = await request(app)
       .put(`/api/thesis/${thesis._id}`)
-      .set('Authorization', `Bearer ${tokens.admin()}`)
+      .set('Authorization', `Bearer ${tokens.admin({ departmentId: String(dept._id) })}`)
       .send({ title: 'New title' });
     expect(res.status).toBe(200);
     expect(res.body.thesis.title).toBe('New title');

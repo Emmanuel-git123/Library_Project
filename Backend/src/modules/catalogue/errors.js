@@ -16,4 +16,14 @@ class NotFoundError extends Error {
   }
 }
 
-module.exports = { ValidationError, NotFoundError };
+// The caller is logged in but may not touch this thesis, for example an
+// Admin from another department.
+class ForbiddenError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'ForbiddenError';
+    this.status = 403;
+  }
+}
+
+module.exports = { ValidationError, NotFoundError, ForbiddenError };
