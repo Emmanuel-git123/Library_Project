@@ -15,8 +15,11 @@ The role a Person plays on a thesis they wrote. A thesis can have several Author
 _Avoid_: Student, writer
 
 **Supervisor**:
-The role a Person plays on a thesis they guided. One Person can be the Author of one thesis and the Supervisor of another.
-_Avoid_: Guide, advisor, professor
+The role a Person plays on a thesis they guided. A thesis's Guide and Co-Guide are both simply Supervisors. One Person can be the Author of one thesis and the Supervisor of another.
+_Avoid_: Guide, Co-Guide, advisor, professor
+
+**Roll Number**:
+A student's institute number (e.g. 401120052). It identifies a student Person uniquely; professors have none and are matched by name within their department, confirmed by an Admin.
 
 **Library Admin**:
 The central library account that invites each department's Head Admin.

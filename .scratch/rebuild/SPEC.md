@@ -51,6 +51,10 @@ Week 1 code must put these in place so Week 2 only *adds behaviour* behind them.
 - RS256 JWTs with a `kid` header. Keys come from the environment.
 - nginx and Docker Compose for college servers: serve the frontend build, proxy `/api` to the backend, rate-limit requests, and run MongoDB as a replica set.
 
+## After Week 2
+
+- OCR as a background job, run only on pages with no text layer.
+
 ## Out of scope
 
 Student logins, server-side watermarking, full-text search, and the UI redesign.
