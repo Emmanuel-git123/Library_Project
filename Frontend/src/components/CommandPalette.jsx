@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import { apiFetch } from '@/lib/api';
+import { authorNames } from '@/lib/people';
 
 export default function CommandPalette() {
   const [open, setOpen] = useState(false);
@@ -94,7 +95,7 @@ export default function CommandPalette() {
                   {theses.map((thesis) => (
                     <Command.Item
                       key={thesis._id}
-                      value={`${thesis.title} ${thesis.author?.name} ${thesis.year}`}
+                      value={`${thesis.title} ${authorNames(thesis)} ${thesis.year}`}
                       onSelect={() => {
                         navigate(`/thesis/${thesis._id}`);
                         setOpen(false);
@@ -105,7 +106,7 @@ export default function CommandPalette() {
                         {thesis.title}
                       </div>
                       <div className="text-xs text-gray-500">
-                        {thesis.author?.name} • {thesis.year}
+                        {authorNames(thesis)} • {thesis.year}
                       </div>
                     </Command.Item>
                   ))}

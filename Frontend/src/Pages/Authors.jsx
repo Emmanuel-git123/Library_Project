@@ -14,29 +14,16 @@ const Authors = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const thesisRes = await apiFetch('/api/thesis')
-        const thesisData = await thesisRes.json()
+        // Persons who are an Author on at least one thesis (ADR 0001:
+        // Author is a role on the thesis, not a kind of person).
+        const res = await apiFetch('/api/people?role=AUTHOR')
+        const data = await res.json()
 
-        if (thesisRes.ok) {
-          const theses = thesisData.required_thesis
-
+        if (res.ok) {
           const counts = {}
-          const authorMap = {}
-
-          theses.forEach(thesis => {
-            if (thesis.author) {
-              const id = thesis.author._id
-
-              counts[id] = (counts[id] || 0) + 1
-              authorMap[id] = thesis.author
-            }
-          })
-
-          const authorsWithTheses = Object.values(authorMap)
-            .sort((a, b) => a.name.localeCompare(b.name))
-
+          data.people.forEach(p => { counts[p._id] = p.thesisCount })
           setThesisCounts(counts)
-          setAuthors(authorsWithTheses)
+          setAuthors(data.people)
         }
       } catch (err) {
         console.error('Error fetching data:', err)

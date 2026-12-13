@@ -30,11 +30,7 @@ const Year = () => {
                         setEdho("dept");
                     }
                     else if(filterType=='supervisor'&&supervisorId){
-                        theses=theses.filter(a=>{
-                            if(!a.supervisor) return false
-                            const list=Array.isArray(a.supervisor)?a.supervisor:[a.supervisor]
-                            return list.some(s=>(s._id||s)===supervisorId)
-                        })
+                        theses=theses.filter(a=>(a.supervisors||[]).some(s=>s._id===supervisorId))
                         setEdho("supervisor");
                     }
                     const yearCount = {}; 

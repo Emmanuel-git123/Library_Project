@@ -14,31 +14,15 @@ const Supervisors = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const usersRes = await apiFetch('/api/users')
-        const usersData = await usersRes.json()
-        
-        const thesisRes = await apiFetch('/api/thesis')
-        const thesisData = await thesisRes.json()
-        
-        if (usersRes.ok && thesisRes.ok) {
-          const users = usersData.users
-          const theses = thesisData.required_thesis
-          
+        // Persons who are a Supervisor on at least one thesis.
+        const res = await apiFetch('/api/people?role=SUPERVISOR')
+        const data = await res.json()
+
+        if (res.ok) {
           const counts = {}
-          theses.forEach(thesis => {
-            const sups = Array.isArray(thesis.supervisor) ? thesis.supervisor : (thesis.supervisor ? [thesis.supervisor] : [])
-            sups.forEach(s => {
-              const id = s._id || s
-              if (id) counts[id] = (counts[id] || 0) + 1
-            })
-          })
+          data.people.forEach(p => { counts[p._id] = p.thesisCount })
           setThesisCounts(counts)
-          
-          const supervisorsWithTheses = users
-            .filter(user => counts[user._id] > 0)
-            .sort((a, b) => a.name.localeCompare(b.name))
-          
-          setSupervisors(supervisorsWithTheses)
+          setSupervisors(data.people)
         }
       } catch (err) {
         console.error('Error fetching data:', err)

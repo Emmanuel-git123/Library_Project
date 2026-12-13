@@ -4,6 +4,8 @@ import { Trash } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { duration } from '@mui/material';
 import { apiFetch } from '@/lib/api';
+import { authorNames } from '@/lib/people';
+import PersonLinks from '@/components/PersonLinks';
 
 const GroupedThesisListing = ({ theses, grouping = 'No Grouping' }) => {
   const [token,setToken] = useState("");
@@ -20,7 +22,7 @@ const GroupedThesisListing = ({ theses, grouping = 'No Grouping' }) => {
     if (grouping === 'Creators') {
       const groups = {}
       theses.forEach(thesis => {
-        const authorName = thesis.author?.name || 'Unknown Author'
+        const authorName = authorNames(thesis)
         const initial = authorName.charAt(0).toUpperCase()
         if (!groups[initial]) {
           groups[initial] = []
@@ -45,7 +47,7 @@ const GroupedThesisListing = ({ theses, grouping = 'No Grouping' }) => {
         if (!groups[type]) {
           groups[type] = []
         }
-        groups[type].push({ ...thesis, authorName: thesis.author?.name || 'Unknown Author' })
+        groups[type].push({ ...thesis, authorName: authorNames(thesis) })
       })
       
       Object.keys(groups).forEach(type => {
@@ -61,7 +63,7 @@ const GroupedThesisListing = ({ theses, grouping = 'No Grouping' }) => {
     } else {
       return { 'All': theses.map(thesis => ({ 
         ...thesis, 
-        authorName: thesis.author?.name || 'Unknown Author'
+        authorName: authorNames(thesis)
       })).sort((a, b) => a.title.localeCompare(b.title)) }
     }
   }, [theses, grouping])
@@ -127,12 +129,7 @@ const GroupedThesisListing = ({ theses, grouping = 'No Grouping' }) => {
               <div key={thesis._id} className="border-b border-gray-200 pb-2">
                 <div className="text-sm text-gray-600 flex justify-between mb-1">
                   <div>
-                    <Link 
-                      to={`/view/author/${thesis.author?._id}`} 
-                      className="text-indigo-700 underline hover:text-indigo-900"
-                      >
-                      {thesis.author.name}
-                    </Link>
+                    <PersonLinks people={thesis.authors} to={(p) => `/view/author/${p._id}`} empty="Unknown Author" />
                     <span className="ml-2">({thesis.year})</span>
                   </div>
                   <div>

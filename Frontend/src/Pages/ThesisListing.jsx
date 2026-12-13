@@ -67,9 +67,9 @@ const ThesisListing = () => {
 
           else if (filterType === 'author' && id) {
             filteredTheses = filteredTheses.filter(
-              thesis => thesis.author && thesis.author._id === id
+              thesis => (thesis.authors || []).some(a => a._id === id)
             )
-            const author = filteredTheses[0]?.author
+            const author = filteredTheses[0]?.authors.find(a => a._id === id)
             filterTitle = author
               ? `Items where Author is '${author.name}'`
               : 'Author Theses'
@@ -77,16 +77,8 @@ const ThesisListing = () => {
 
           else if (filterType === 'supervisor' && (supervisorId || id)) {
             const supervisor = supervisorId || id
-            const matchSupervisor = (t) => {
-              if (!t.supervisor) return false
-              const list = Array.isArray(t.supervisor) ? t.supervisor : [t.supervisor]
-              return list.some(s => (s._id || s) === supervisor)
-            }
-            const getSupName = (t) => {
-              const list = Array.isArray(t?.supervisor) ? t.supervisor : (t?.supervisor ? [t.supervisor] : [])
-              const s = list.find(x => (x._id || x) === supervisor)
-              return s?.name
-            }
+            const matchSupervisor = (t) => (t.supervisors || []).some(s => s._id === supervisor)
+            const getSupName = (t) => (t?.supervisors || []).find(s => s._id === supervisor)?.name
 
             if (year) {
               filteredTheses = filteredTheses.filter(

@@ -7,12 +7,29 @@ import { Field, Input, NativeSelect, Box } from "@chakra-ui/react"
 import { Button1 } from '@/components/Button1';
 import { FormControlLabel, Switch } from '@mui/material';
 import { apiFetch } from '@/lib/api';
+// A scrollable list of Persons with a checkbox each.
+const PersonCheckboxes = ({ people, selected, onChange }) => (
+    <div className="border p-2 max-h-40 overflow-y-auto">
+        {people.map((p) => (
+            <label key={p._id} className="flex items-center gap-2">
+                <input type="checkbox" checked={selected.includes(p._id)}
+                    onChange={(e) => {
+                        onChange((prev) => e.target.checked ? [...prev, p._id] : prev.filter((id) => id !== p._id));
+                    }}
+                />
+                {p.name}{p.rollNumber ? ` (${p.rollNumber})` : ''}
+            </label>
+        ))}
+    </div>
+)
+
 const Upload = () => {
     const [title, setTitle] = useState("");
     const [abstract, setAbstract] = useState("");
-    const [author, setAuthor] = useState([]);
-    const [supervisor, setSupervisor] = useState([]);
-    const [authorId, setAuthorId] = useState("");
+    // Every Person can be picked as an Author or a Supervisor: the role is
+    // said per thesis, not stored on the Person (ADR 0001).
+    const [people, setPeople] = useState([]);
+    const [authorIds, setAuthorIds] = useState([]);
     const [supervisorIds, setSupervisorIds] = useState([]);
     const [departments, setDepartments] = useState([]);//all depts data
     const [dept, setDept] = useState("");//selected depts id
@@ -26,7 +43,7 @@ const Upload = () => {
     const [authorName, setAuthorName] = useState("");
     // const [authorEmail, setAuthorEmail] = useState("");
     const [authorDept, setAuthorDept] = useState("");
-    const [authorDegree, setAuthorDegree] = useState("");
+    const [authorRollNumber, setAuthorRollNumber] = useState("");
 
     const [newSupervisor, setNewSupervisor] = useState(false);
     const [supervisorName, setSupervisorName] = useState("");
@@ -63,40 +80,23 @@ const Upload = () => {
                 toast.error('Error fetching depts');
             }
         }
-        const fetchAuthor = async () => {
+        const fetchPeople = async () => {
             try {
-                const res = await apiFetch("/api/users?role=Author")
-                const data = await res.json();
-
-                if (res.ok) {
-                    setAuthor(data.users);
-                }
-                else {
-                    toast.error(data.message || "Failed to fetch authors");
-                }
-            } catch (error) {
-                console.error('Error fetching authors:', error);
-                toast.error('Error fetching authros');
-            }
-        }
-        const fetchSupervisor = async () => {
-            try {
-                const res = await apiFetch("/api/users?role=Supervisor")
+                const res = await apiFetch("/api/people")
                 const data = await res.json();
                 if (res.ok) {
-                    setSupervisor(data.users);
+                    setPeople(data.people);
                 }
                 else {
-                    toast.error(data.message || "Failed to fetch supervisors");
+                    toast.error(data.message || "Failed to fetch people");
                 }
             } catch (error) {
-                console.error('Error fetching supervisors:', error);
-                toast.error('Error fetching supervisors');
+                console.error('Error fetching people:', error);
+                toast.error('Error fetching people');
             }
         }
         fetchDepts();
-        fetchAuthor();
-        fetchSupervisor();
+        fetchPeople();
     }, [])
 
     useEffect(() => {
@@ -117,9 +117,9 @@ const Upload = () => {
         const token = localStorage.getItem("token");
         setLoading(true);
 
-        if (!authorId || !supervisorIds.length === 0 || !dept || !degree) {
+        if (authorIds.length === 0 || !dept || !degree) {
             setLoading(false);
-            toast.error("Please fill all required fields");
+            toast.error("Please pick at least one Author and fill all required fields");
             return;
         }
 
@@ -133,7 +133,7 @@ const Upload = () => {
         const formData = new FormData();
         formData.append("title", title);
         formData.append("abstract", abstract);
-        formData.append("author", authorId);
+        formData.append("authors", JSON.stringify(authorIds));
         formData.append("supervisors", JSON.stringify(supervisorIds));
         formData.append("departmentId", dept);
         formData.append("degreeType", degree);
@@ -176,23 +176,28 @@ const Upload = () => {
     const handleNewAuthor = async (e) => {
         e.preventDefault();
         const token = localStorage.getItem("token");
-        if (!authorName || !authorDept || !authorDegree) {
+        if (!authorName || !authorDept) {
             toast.error("Please fill all required fields");
             return;
         }
         try {
-            const data = await apiFetch("/api/users", {
+            const data = await apiFetch("/api/people", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                     Authorization: `Bearer ${token}`,
                 },
-                body: JSON.stringify({ name: authorName, role: "Author", departmentId: authorDept, degreeType: authorDegree })
+                body: JSON.stringify({ name: authorName, departmentId: authorDept, rollNumber: authorRollNumber || undefined })
             })
             const res = await data.json();
             if (data.ok) {
-                toast.success("Author created suuccessfully");
-                window.location.reload();
+                toast.success("Author created successfully");
+                setPeople((prev) => [...prev, res.person]);
+                setAuthorIds((prev) => [...prev, res.person._id]);
+                setNewAuthor(false);
+                setAuthorName("");
+                setAuthorDept("");
+                setAuthorRollNumber("");
             }
             else {
                 toast.error(res.message);
@@ -212,7 +217,7 @@ const Upload = () => {
         }
 
         try {
-            const data = await apiFetch("/api/users", {
+            const data = await apiFetch("/api/people", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -220,7 +225,6 @@ const Upload = () => {
                 },
                 body: JSON.stringify({
                     name: supervisorName,
-                    role: "Supervisor",
                     departmentId: supervisorDept
                 })
             });
@@ -229,7 +233,11 @@ const Upload = () => {
 
             if (data.ok) {
                 toast.success("Supervisor created successfully");
-                window.location.reload();
+                setPeople((prev) => [...prev, res.person]);
+                setSupervisorIds((prev) => [...prev, res.person._id]);
+                setNewSupervisor(false);
+                setSupervisorName("");
+                setSupervisorDept("");
             } else {
                 toast.error(res.message);
             }
@@ -258,23 +266,15 @@ const Upload = () => {
                             </option>
                         ))}
                     </select>
-                    <label>DegreeType:</label>
-                    <div>
-                        {['Btech', 'MA', 'MSc','MTech','MTech by Research','PhD'].map((deg) => (
-                            <div key={deg}>
-                                <input type="radio" value={deg} onChange={(e) => setAuthorDegree(e.target.value)} checked={authorDegree === deg} id={deg} className='border' />
-                                <label>{deg}</label>
-                            </div>
-                        ))}
-                    </div>
+                    <label>Roll Number (students only):</label>
+                    <input value={authorRollNumber} onChange={(e) => setAuthorRollNumber(e.target.value)} type="text" className='border' />
                 </div>
                 <div className=' flex gap-3  flex-row-reverse'>
                     <button onClick={() => {
                         setNewAuthor(false);
-                        setAuthorDegree("");
+                        setAuthorRollNumber("");
                         setAuthorDept("");
                         setAuthorName("");
-                        setAuthorId("default");
                     }} className='border px-2 py-1 rounded bg-amber-200 '>Cancel</button>
                     <button onClick={handleNewAuthor} className='border px-2 py-1 rounded bg-amber-200 '>Submit</button>
                 </div>
@@ -310,29 +310,17 @@ const Upload = () => {
                     <Input value={title} onChange={(e) => setTitle(e.target.value)} type="text" className='border' />
                     <Field.Label>Abstract:</Field.Label>
                     <textarea value={abstract} onChange={(e) => setAbstract(e.target.value)} rows={6} className="border w-full"/>    
-                    <Field.Label>Author:</Field.Label>
-                    <NativeSelect.Root value={authorId} onChange={(e) => {
-                        if (e.target.value == 'new') {
-                            setNewAuthor(true);
-                            setAuthorId("default");
-                        }
-                        else {
-                            setAuthorId(e.target.value);
-                        }
-                    }} className='border'>
-
-                        <NativeSelect.Field>
-                            <option value="default">Select Author</option>
-                            <option value="new">+ Add a new author</option>
-                            {author.map(a => (
-                                <option key={a._id} value={a._id}>
-                                    {a.name}
-                                </option>
-                            ))}
-                        </NativeSelect.Field>
-                        <NativeSelect.Indicator />
-
-                    </NativeSelect.Root>
+                    <Field.Label>Author(s):</Field.Label>
+                    <div className="flex flex-wrap gap-2 mb-1">
+                        <button
+                            type="button"
+                            onClick={() => setNewAuthor(true)}
+                            className="text-sm border border-amber-500 text-amber-700 px-2 py-1 rounded hover:bg-amber-50"
+                        >
+                            + Add a new author
+                        </button>
+                    </div>
+                    <PersonCheckboxes people={people} selected={authorIds} onChange={setAuthorIds} />
                     <Field.Label>Supervisor(s):</Field.Label>
                     <div className="flex flex-wrap gap-2 mb-1">
                         <button
@@ -343,24 +331,7 @@ const Upload = () => {
                             + Add a new supervisor
                         </button>
                     </div>
-                    <div className="border p-2 max-h-40 overflow-y-auto">
-                        {supervisor.map((s) => (
-                            <label key={s._id} className="flex items-center gap-2">
-                            <input type="checkbox" checked={supervisorIds.includes(s._id)}
-                                onChange={(e) => {
-                                    if (e.target.checked) {
-                                        setSupervisorIds((prev) => [...prev, s._id]);
-                                    } else {
-                                        setSupervisorIds((prev) =>
-                                        prev.filter((id) => id !== s._id)
-                                        );
-                                    }
-                                }}
-                            />
-                            {s.name}
-                            </label>
-                        ))}
-                    </div>
+                    <PersonCheckboxes people={people} selected={supervisorIds} onChange={setSupervisorIds} />
                     <Field.Label>Department:</Field.Label>
                     <NativeSelect.Root value={dept} onChange={handleDeptChange} className="border">
                         <NativeSelect.Field>

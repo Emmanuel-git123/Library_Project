@@ -4,6 +4,7 @@ import { FileText } from 'lucide-react';
 import { Button } from '@chakra-ui/react'
 import toast from 'react-hot-toast';
 import { apiFetch } from '@/lib/api';
+import PersonLinks from '@/components/PersonLinks';
 
 const ThesisDetail = () => {
   const { id } = useParams()
@@ -64,12 +65,7 @@ const ThesisDetail = () => {
             {thesis.title}
           </h1>
           <div className="text-sm text-gray-600">
-            <Link
-              to={`/view/author/${thesis.author?._id}`}
-              className="text-indigo-700 underline hover:text-indigo-900"
-            >
-              {thesis.author?.name || "Unknown"}
-            </Link>
+            <PersonLinks people={thesis.authors} to={(p) => `/view/author/${p._id}`} />
             <span className="ml-2">({thesis.year})</span>
           </div>
         </div>
@@ -150,31 +146,19 @@ const ThesisDetail = () => {
 
                 <tr className="border-b border-gray-200">
                   <td className="bg-gray-50 px-4 py-2 text-sm font-medium text-gray-700">
+                    Author(s)
+                  </td>
+                  <td className="px-4 py-2 text-sm text-gray-700">
+                    <PersonLinks people={thesis.authors} to={(p) => `/view/author/${p._id}`} />
+                  </td>
+                </tr>
+
+                <tr className="border-b border-gray-200">
+                  <td className="bg-gray-50 px-4 py-2 text-sm font-medium text-gray-700">
                     Supervisor(s)
                   </td>
                   <td className="px-4 py-2 text-sm text-gray-700">
-                    {Array.isArray(thesis.supervisor) && thesis.supervisor.length > 0
-                      ? thesis.supervisor.map((s, i) => (
-                          <span key={s._id || i}>
-                            {i > 0 && ', '}
-                            <Link
-                              to={`/view/supervisor/${s._id}/years`}
-                              className="text-indigo-700 underline hover:text-indigo-900"
-                            >
-                              {s.name || "Unknown"}
-                            </Link>
-                          </span>
-                        ))
-                      : thesis.supervisor?.name != null
-                        ? (
-                            <Link
-                              to={`/view/supervisor/${thesis.supervisor._id}/years`}
-                              className="text-indigo-700 underline hover:text-indigo-900"
-                            >
-                              {thesis.supervisor.name || "Unknown"}
-                            </Link>
-                          )
-                        : "Unknown"}
+                    <PersonLinks people={thesis.supervisors} to={(p) => `/view/supervisor/${p._id}/years`} />
                   </td>
                 </tr>
 
