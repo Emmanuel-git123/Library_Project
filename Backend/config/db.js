@@ -1,16 +1,13 @@
-const mongoose = require("mongoose");
-const MONGO_URI=process.env.MONGO_URI;
+const mongoose = require('mongoose');
+const { config } = require('./env');
 
-const connectDB=async()=>{
-    try {
-        await mongoose.connect(MONGO_URI)
+// Connects mongoose to MongoDB. Takes the URI as an argument so tests can
+// point it at a throwaway database; defaults to MONGO_URI for the real server.
+// Throws on failure and leaves it to the caller (server.js) to decide whether
+// to exit, so a test never kills the test runner.
+const connectDB = async (uri = config.mongoUri) => {
+  if (!uri) throw new Error('MONGO_URI is not set');
+  await mongoose.connect(uri);
+};
 
-        console.log("MONGODB CONNECTED SUCCESSFULLY")
-
-    } catch (error) {
-        console.error("Error connecting to MONGODB", error)
-        process.exit(1);
-    }
-}
-
-module.exports={connectDB};
+module.exports = { connectDB };

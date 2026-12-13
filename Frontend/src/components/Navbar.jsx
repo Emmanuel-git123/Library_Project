@@ -6,7 +6,7 @@ import { Search, X, Camera, Mic } from "lucide-react";
 import { useEffect } from 'react';
 import { jwtDecode } from 'jwt-decode';
 import { Button, Stack, Text } from "@chakra-ui/react"
-import CommandPalette from "../Components/CommandPalette";
+import CommandPalette from "../components/CommandPalette";
 import toast from "react-hot-toast";
 
 const Navbar = () => {

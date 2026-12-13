@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Trash } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { duration } from '@mui/material';
+import { apiFetch } from '@/lib/api';
 
 const GroupedThesisListing = ({ theses, grouping = 'No Grouping' }) => {
   const [token,setToken] = useState("");
@@ -76,7 +77,7 @@ const GroupedThesisListing = ({ theses, grouping = 'No Grouping' }) => {
 
   const deleteThesis=async(id)=>{
     try {
-      const res=await fetch(`http://localhost:8081/api/thesis/${id}`,{
+      const res=await apiFetch(`/api/thesis/${id}`,{
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${token}`

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { useSearchParams } from 'react-router-dom'
+import { apiFetch } from '@/lib/api';
 
 
 const Register = () => {
@@ -26,7 +27,7 @@ const Register = () => {
     const sendData=async(e)=>{
         e.preventDefault();
         try {
-            const res=await fetch("http://localhost:8081/api/auth/register",{
+            const res=await apiFetch("/api/auth/register",{
                 method:'POST',
                 headers: {
                     "Content-Type": "application/json",

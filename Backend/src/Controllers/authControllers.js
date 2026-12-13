@@ -4,9 +4,7 @@ const bcrypt = require("bcrypt");
 const {transporter} = require("../../config/nodemailer");
 const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
-const dotenv=require('dotenv');
-
-dotenv.config();
+const { config } = require('../../config/env');
 
 const generateToken = (user) => {
     return jwt.sign(
@@ -15,7 +13,7 @@ const generateToken = (user) => {
             role: user.role,
             status: user.status
         },
-        process.env.JWT_SECRET,
+        config.jwtSecret,
         {
             expiresIn: "10h"
         }
@@ -100,10 +98,10 @@ const acceptInvite=async(req,res)=>{
 
         const token = crypto.randomBytes(32).toString("hex");
         const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-        const inviteLink = `${process.env.FRONTEND_URL}/register?inviteToken=${token}`;
+        const inviteLink = `${config.frontendUrl}/register?inviteToken=${token}`;
 
         await transporter.sendMail({
-        from: `"NITT Library Admin" <${process.env.EMAIL_USER}>`,
+        from: `"NITT Library Admin" <${config.email.user}>`,
         to: email,
         subject: "You are invited as Admin",
         html: `<p>You have been invited as an admin. Click the link below to complete your registration:</p>

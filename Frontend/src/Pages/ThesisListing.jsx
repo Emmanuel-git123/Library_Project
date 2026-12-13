@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import GroupedThesisListing from '../Components/GroupedThesisListing'
+import GroupedThesisListing from '../components/GroupedThesisListing'
+import { apiFetch } from '@/lib/api';
 
 const ThesisListing = () => {
   const { type, id, deptId, year, category, supervisorId } = useParams()
@@ -12,7 +13,7 @@ const ThesisListing = () => {
   useEffect(() => {
     const fetchTheses = async () => {
       try {
-        const thesisRes = await fetch('http://localhost:8081/api/thesis')
+        const thesisRes = await apiFetch('/api/thesis')
         const thesisData = await thesisRes.json()
 
         if (thesisRes.ok) {

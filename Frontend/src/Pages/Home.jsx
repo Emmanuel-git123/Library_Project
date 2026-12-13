@@ -1,10 +1,10 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import image from '../assets/lib-july15.jpg'
-import RecentPublications from "../Components/RecentPublications";
+import RecentPublications from "../components/RecentPublications";
 import { Search, X} from "lucide-react";
 import image_ from '../assets/underline.jpg';
-import ImageSlider from "../Components/ImageSlider";
+import ImageSlider from "../components/ImageSlider";
 
 const Home = () => {
   return (

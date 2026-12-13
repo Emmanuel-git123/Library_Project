@@ -1,6 +1,7 @@
 import { LineChart, lineElementClasses } from '@mui/x-charts/LineChart';
 import Box from '@mui/material/Box';
 import { useEffect, useState } from 'react';
+import { apiFetch } from '@/lib/api';
 
 const margin = { right: 24 };
 
@@ -15,7 +16,7 @@ export default function StackedAreaChart() {
   useEffect(() => {
     const fetchYears = async () => {
       try {
-        const res = await fetch('http://localhost:8081/api/thesis');
+        const res = await apiFetch('/api/thesis');
         const data = await res.json();
 
         if (res.ok) {

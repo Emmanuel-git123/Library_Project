@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { apiFetch } from '@/lib/api';
 
 const Login = () => {
     const [email,setEmail] = useState("");
@@ -26,7 +27,7 @@ const Login = () => {
         setLoading(true);
 
         try {
-            const res=await fetch("http://localhost:8081/api/auth/login",{
+            const res=await apiFetch("/api/auth/login",{
                 method:'POST',
                 headers:{
                     "Content-Type": "application/json",

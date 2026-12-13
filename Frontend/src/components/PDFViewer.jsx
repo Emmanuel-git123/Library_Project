@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import { useParams, useSearchParams } from "react-router-dom";
 import { Document, Page, pdfjs } from "react-pdf";
+import { apiFetch } from '@/lib/api';
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 const PDFViewer = () => {
   const { id } = useParams();
@@ -13,7 +14,7 @@ const PDFViewer = () => {
     const fetchPdf = async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await fetch(`http://localhost:8081/api/thesis/pdf/${id}`, {
+        const res = await apiFetch(`/api/thesis/pdf/${id}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
 
@@ -31,7 +32,7 @@ const PDFViewer = () => {
   useEffect(()=>{
     const fetchName=async()=>{
       try {
-        const res=await fetch(`http://localhost:8081/api/thesis/${id}`)
+        const res=await apiFetch(`/api/thesis/${id}`)
         const data=await res.json();
 
         if(res.ok){
