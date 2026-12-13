@@ -1,0 +1,13 @@
+{
+  "theses": [
+    {
+      "pdf": "pdfs/example-thesis.pdf",
+      "archivedBy": "hod.cse@example.test",
+      "authors": [{ "name": "Asha Raman", "rollNumber": "000010001" }],
+      "supervisors": [{ "name": "Dr. Meera Krishnan" }],
+      "degreeType": "MTech",
+      "consent": true,
+      "publish": true
+    }
+  ]
+}
