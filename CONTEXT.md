@@ -47,3 +47,9 @@ The Author's permission for the public to read the full text of their thesis in 
 **Publishing**:
 Making a thesis visible to the public. The Admin who archived it checks its details and publishes it. There is no separate reviewer.
 _Avoid_: allowDownload (field name), permission
+
+### Oversight
+
+**Activity Log**:
+The department's history of who archived, published, edited or deleted a thesis, who changed Public Access Consent, and who invited whom. Only the Head Admin can see it.
+_Avoid_: logs, audit trail, history
