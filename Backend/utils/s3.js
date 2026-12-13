@@ -1,17 +1,18 @@
 const { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
+const { config } = require("../config/env");
 
 const s3 = new S3Client({
-  region: process.env.AWS_REGION,
+  region: config.aws.region,
   credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+    accessKeyId: config.aws.accessKeyId,
+    secretAccessKey: config.aws.secretAccessKey,
   },
 });
 
 const uploadToS3 = async (fileBuffer, fileName, mimetype) => {
   const key = `thesis_pdfs/${Date.now()}-${fileName}`;
   const params = {
-    Bucket: process.env.AWS_BUCKET_NAME,
+    Bucket: config.aws.bucket,
     Key: key,
     Body: fileBuffer,
     ContentType: mimetype,

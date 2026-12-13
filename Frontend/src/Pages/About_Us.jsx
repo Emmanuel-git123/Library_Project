@@ -2,7 +2,8 @@ import React, { useEffect,useState } from 'react'
 import Librarypic from '../assets/library.jpg'
 import { animate } from 'animejs'
 import Lib1 from '../assets/one.jpg'
-import StackedAreaChart from '@/Components/StackedAreaChart'
+import StackedAreaChart from '@/components/StackedAreaChart'
+import { apiFetch } from '@/lib/api';
 
 const About_Us = () => {
     // animate('.square', { x: '10rem' });
@@ -16,7 +17,7 @@ const About_Us = () => {
     useEffect(()=>{
         const fetchTheses=async()=>{
             try {
-                const res=await fetch('http://localhost:8081/api/thesis');
+                const res=await apiFetch('/api/thesis');
                 const data=await res.json();
                 
                 if(res.ok){

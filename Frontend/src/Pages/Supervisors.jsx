@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
+import { apiFetch } from '@/lib/api';
 
 const SUPERVISORS_PER_PAGE = 2;
 
@@ -13,10 +14,10 @@ const Supervisors = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const usersRes = await fetch('http://localhost:8081/api/users')
+        const usersRes = await apiFetch('/api/users')
         const usersData = await usersRes.json()
         
-        const thesisRes = await fetch('http://localhost:8081/api/thesis')
+        const thesisRes = await apiFetch('/api/thesis')
         const thesisData = await thesisRes.json()
         
         if (usersRes.ok && thesisRes.ok) {

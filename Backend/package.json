@@ -3,9 +3,10 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "nodemon src/server",
-    "dev": "nodemon --watch src --env-file=.env src/server"
+    "test": "vitest run",
+    "start": "node src/server.js",
+    "dev": "nodemon --watch src --watch config src/server.js",
+    "test:watch": "vitest"
   },
   "keywords": [],
   "author": "",
@@ -30,5 +31,10 @@
     "nodemailer": "^7.0.12",
     "nodemon": "^3.1.10",
     "pdf-parse-new": "^2.0.0"
+  },
+  "devDependencies": {
+    "mongodb-memory-server-core": "^12.0.0",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
   }
 }

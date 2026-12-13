@@ -9,7 +9,7 @@ const { S3Client } = require("@aws-sdk/client-s3");
 const { GetObjectCommand } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const { User } = require("../../models/User");
-require('dotenv').config();
+const { config } = require('../../config/env');
 
 const cleanText = (text) => {
   return text.replace(/^\s*(i|ii|iii|iv|v|vi|vii|viii|ix|x)\s*$/gim, "")
@@ -260,14 +260,14 @@ const getSignedURL=async(req,res)=>{
         if (!thesis) {
             return res.status(404).json({ message: "Thesis not found" });
         }
-        const client=new S3Client({ region: process.env.AWS_REGION,
+        const client=new S3Client({ region: config.aws.region,
             credentials: {
-                accessKeyId: process.env.AWS_ACCESS_KEY,
-                secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+                accessKeyId: config.aws.accessKeyId,
+                secretAccessKey: config.aws.secretAccessKey,
             },
          });
         const command = new GetObjectCommand({
-            Bucket: process.env.AWS_BUCKET_NAME,
+            Bucket: config.aws.bucket,
             Key: thesis.pdfUrl
         });
         const presigned=await getSignedUrl(client,command,{

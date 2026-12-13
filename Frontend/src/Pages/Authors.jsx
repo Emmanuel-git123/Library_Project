@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { apiFetch } from '@/lib/api';
 
 const AUTHORS_PER_PAGE = 4;
 
@@ -13,7 +14,7 @@ const Authors = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const thesisRes = await fetch('http://localhost:8081/api/thesis')
+        const thesisRes = await apiFetch('/api/thesis')
         const thesisData = await thesisRes.json()
 
         if (thesisRes.ok) {

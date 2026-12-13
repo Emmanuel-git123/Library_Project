@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import { Button } from '@chakra-ui/react'
 import toast from 'react-hot-toast';
+import { apiFetch } from '@/lib/api';
 
 const ThesisDetail = () => {
   const { id } = useParams()
@@ -13,7 +14,7 @@ const ThesisDetail = () => {
   useEffect(() => {
     const fetchThesis = async () => {
       try {
-        const thesisRes = await fetch(`http://localhost:8081/api/thesis/${id}`)
+        const thesisRes = await apiFetch(`/api/thesis/${id}`)
         const data = await thesisRes.json()
 
         if (thesisRes.ok) {

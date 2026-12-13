@@ -4,8 +4,9 @@ import { Toaster, toast } from 'react-hot-toast';
 import { Navigate,useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@chakra-ui/react'
 import { Field, Input, NativeSelect, Box } from "@chakra-ui/react"
-import { Button1 } from '@/Components/Button1';
+import { Button1 } from '@/components/Button1';
 import { FormControlLabel, Switch } from '@mui/material';
+import { apiFetch } from '@/lib/api';
 const Upload = () => {
     const [title, setTitle] = useState("");
     const [abstract, setAbstract] = useState("");
@@ -49,7 +50,7 @@ const Upload = () => {
 
         const fetchDepts = async () => {
             try {
-                const res = await fetch("http://localhost:8081/api/depts")
+                const res = await apiFetch("/api/depts")
                 const deptData = await res.json();
                 if (res.ok) {
                     setDepartments(deptData.departments);
@@ -64,7 +65,7 @@ const Upload = () => {
         }
         const fetchAuthor = async () => {
             try {
-                const res = await fetch("http://localhost:8081/api/users?role=Author")
+                const res = await apiFetch("/api/users?role=Author")
                 const data = await res.json();
 
                 if (res.ok) {
@@ -80,7 +81,7 @@ const Upload = () => {
         }
         const fetchSupervisor = async () => {
             try {
-                const res = await fetch("http://localhost:8081/api/users?role=Supervisor")
+                const res = await apiFetch("/api/users?role=Supervisor")
                 const data = await res.json();
                 if (res.ok) {
                     setSupervisor(data.users);
@@ -142,7 +143,7 @@ const Upload = () => {
         formData.append("allowDownload", allowDownload);
 
         try {
-            const res = await fetch('http://localhost:8081/api/thesis/create', {
+            const res = await apiFetch('/api/thesis/create', {
                 method: 'POST',
                 headers: {
                     Authorization: `Bearer ${token}`,
@@ -180,7 +181,7 @@ const Upload = () => {
             return;
         }
         try {
-            const data = await fetch("http://localhost:8081/api/users", {
+            const data = await apiFetch("/api/users", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -211,7 +212,7 @@ const Upload = () => {
         }
 
         try {
-            const data = await fetch("http://localhost:8081/api/users", {
+            const data = await apiFetch("/api/users", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",

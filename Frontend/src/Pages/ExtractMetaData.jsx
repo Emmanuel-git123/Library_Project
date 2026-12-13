@@ -9,6 +9,7 @@ import LinearProgress from "@mui/material/LinearProgress";
 import Typography from "@mui/material/Typography";
 import PropTypes from "prop-types";
 import axios from "axios";
+import { apiUrl } from '@/lib/api';
 
 function LinearProgressWithLabel(props) {
   return (
@@ -66,7 +67,7 @@ const ExtractMetaData = () => {
 
     try {
       const res = await axios.post(
-        "http://localhost:8081/api/thesis/extract",
+        apiUrl("/api/thesis/extract"),
         formData,
         { headers: { Authorization: `Bearer ${token}` } }
       );

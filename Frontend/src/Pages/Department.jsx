@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { apiFetch } from '@/lib/api';
 
 const Department = () => {
   const [departments, setDepartments] = useState([])
@@ -8,10 +9,10 @@ const Department = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const deptRes = await fetch('http://localhost:8081/api/depts')
+        const deptRes = await apiFetch('/api/depts')
         const deptData = await deptRes.json()
         
-        const thesisRes = await fetch('http://localhost:8081/api/thesis')
+        const thesisRes = await apiFetch('/api/thesis')
         const thesisData = await thesisRes.json()
         
         if (deptRes.ok && thesisRes.ok) {

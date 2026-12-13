@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import toast from "react-hot-toast";
+import { apiFetch } from '@/lib/api';
 
 const AdminInvite = () => {
   const [email, setEmail] = useState("");
@@ -29,7 +30,7 @@ const AdminInvite = () => {
         return;
       }
 
-      const res = await fetch("http://localhost:8081/api/auth/accept-invite", {
+      const res = await apiFetch("/api/auth/accept-invite", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

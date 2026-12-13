@@ -1,0 +1,35 @@
+// Loads Backend/.env into process.env when the file exists (local dev).
+// On a host, set the same variables in its dashboard instead.
+require('dotenv').config({ quiet: true });
+
+// The one place that reads settings from the environment.
+// Every other file imports from here instead of touching process.env, so the
+// full list of settings the app needs lives in one file (and in .env.example).
+const config = {
+  port: Number(process.env.PORT) || 8081,
+  // Comma-separated list of origins allowed to call the API from a browser.
+  corsOrigin: (process.env.CORS_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean),
+  mongoUri: process.env.MONGO_URI,
+  jwtSecret: process.env.JWT_SECRET,
+  frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
+  aws: {
+    region: process.env.AWS_REGION,
+    accessKeyId: process.env.AWS_ACCESS_KEY,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+    bucket: process.env.AWS_BUCKET_NAME,
+  },
+  email: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
+  },
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+    apiKey: process.env.CLOUDINARY_API_KEY,
+    apiSecret: process.env.CLOUDINARY_API_SECRET,
+  },
+};
+
+module.exports = { config };
