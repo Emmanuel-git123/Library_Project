@@ -1,6 +1,8 @@
 const express = require('express');
 const upload = require('../../middleware/upload');
 const { requireAuth, optionalAuth, requireRole } = require('../modules/access');
+const { validate } = require('../http/validate');
+const schemas = require('../http/schemas');
 const {
   createThesis,
   getAllThesis,
@@ -20,18 +22,18 @@ const router = express.Router();
 const departmentAdmins = [requireAuth, requireRole('ADMIN', 'HEAD_ADMIN')];
 
 router.post('/extract', ...departmentAdmins, upload.single('pdf'), extractMetadata);
-router.post('/create', ...departmentAdmins, upload.single('pdf'), createThesis);
+router.post('/create', ...departmentAdmins, upload.single('pdf'), validate({ body: schemas.thesis.create }), createThesis);
 
 // Public. The service decides: 404 for a draft, 403 without consent.
 router.get('/pdf/:id', getSignedURL);
 // Public, but an Admin's token also shows their own department's drafts.
-router.get('/', optionalAuth, getAllThesis);
+router.get('/', optionalAuth, validate({ query: schemas.thesis.listQuery }), getAllThesis);
 router.get('/:id', optionalAuth, getThesisById);
 
 router.post('/:id/publish', ...departmentAdmins, publishThesis);
-router.put('/:id/consent', ...departmentAdmins, setConsent);
+router.put('/:id/consent', ...departmentAdmins, validate({ body: schemas.thesis.consent }), setConsent);
 
-router.put('/:id', ...departmentAdmins, updateThesis);
+router.put('/:id', ...departmentAdmins, validate({ body: schemas.thesis.update }), updateThesis);
 router.delete('/:id', ...departmentAdmins, deleteThesis);
 
 module.exports = router;

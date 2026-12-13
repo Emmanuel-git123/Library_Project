@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
-import { apiFetch } from '@/lib/api';
+import { apiFetch, ALL } from '@/lib/api';
 import { authorNames } from '@/lib/people';
 
 export default function CommandPalette() {
@@ -33,7 +33,7 @@ export default function CommandPalette() {
 
     const fetchThesis = async () => {
       try {
-        const res = await apiFetch("/api/thesis");
+        const res = await apiFetch(`/api/thesis?${ALL}`);
         const data = await res.json();
 
         if (!res.ok) {

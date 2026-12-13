@@ -2,7 +2,7 @@
 // storage.signedGetUrl, so swapping the bucket (or faking it in tests) is a
 // change in one place. Callers must use `storage.put(...)`, not a
 // destructured `put`, so that tests can replace the method with a stub.
-const { S3Client, PutObjectCommand, GetObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const { config } = require('../../../config/env');
 
@@ -24,6 +24,12 @@ const storage = {
       new PutObjectCommand({ Bucket: config.aws.bucket, Key: key, Body: buffer, ContentType: contentType }),
     );
     return key;
+  },
+
+  // Deletes one object. S3 treats deleting a missing key as success, so this
+  // is safe to run twice (Week 2 retries it from a background job).
+  async remove(key) {
+    await s3().send(new DeleteObjectCommand({ Bucket: config.aws.bucket, Key: key }));
   },
 
   // A temporary link to read one object, valid for `expiresIn` seconds.

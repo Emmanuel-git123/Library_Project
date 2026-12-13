@@ -48,6 +48,7 @@ Design decisions are recorded as ADRs:
 - [0002: Consented theses are view-only, with an on-screen watermark](docs/adr/0002-view-only-reader-as-anti-forgery.md)
 - [0003: Background work goes through an outbox in MongoDB; Redis is disposable](docs/adr/0003-outbox-in-mongo-redis-is-disposable.md)
 - [0004: One codebase, with API and worker as two entry points](docs/adr/0004-modular-monolith.md)
+- [0005: The login token lives in an httpOnly cookie, so the API is same-origin](docs/adr/0005-login-token-in-httponly-cookie.md)
 
 There is also an [architecture review](docs/architecture-review.md) of the code this rebuild started from, and per-change learning notes in [docs/notes](docs/notes).
 
@@ -67,7 +68,7 @@ npm run dev                   # http://localhost:8081
 
 # Frontend, in another terminal
 cd Frontend
-cp .env.example .env          # VITE_API_URL=http://localhost:8081
+cp .env.example .env          # leave VITE_API_URL unset; Vite forwards /api to :8081
 npm install
 npm run dev                   # http://localhost:5173
 ```

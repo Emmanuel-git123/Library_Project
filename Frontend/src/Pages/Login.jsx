@@ -14,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { apiFetch } from '@/lib/api';
+import { loadSession } from '@/lib/session';
 
 const Login = () => {
     const [email,setEmail] = useState("");
@@ -34,9 +35,9 @@ const Login = () => {
                 },
                 body: JSON.stringify({email,password})
             })
-            const data=await res.json();
             if(res.ok){
-                localStorage.setItem("token", data.token);
+                // The API set the login cookie; tell the rest of the app.
+                await loadSession();
                 toast.success("Login successful",{duration:1000});
                 navigate("/");
             }

@@ -18,8 +18,10 @@ services:
         value: production
       - key: JWT_SECRET
         generateValue: true        # Render makes a long random secret
-      - key: JWT_EXPIRES_IN
-        value: 10h
+      - key: TRUST_PROXY           # browser -> Vercel rewrite -> Render proxy -> Express: 2 hops.
+        value: "2"                 # Too low and all visitors share one IP in the login rate limit.
+      - key: COOKIE_SECURE         # login cookie only over HTTPS
+        value: "true"
       - key: MONGO_URI             # Atlas mongodb+srv:// string, database "ethesis"
         sync: false
       - key: CORS_ORIGIN           # https://<app>.vercel.app (comma-separate several)

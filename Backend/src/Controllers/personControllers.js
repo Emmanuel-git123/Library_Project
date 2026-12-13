@@ -17,8 +17,8 @@ const createPerson = async (req, res) => {
 
 const getAllPeople = async (req, res) => {
   try {
-    const people = await personService.list(req.query);
-    res.status(200).json({ count: people.length, people });
+    const { items, total, page, limit } = await personService.list(req.query);
+    res.status(200).json({ count: items.length, total, page, limit, totalPages: Math.ceil(total / limit), people: items });
   } catch (error) {
     sendError(res, 'getAllPeople')(error);
   }

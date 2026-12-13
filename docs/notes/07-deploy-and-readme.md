@@ -3,7 +3,7 @@
 ## What changed
 
 - **`render.yaml`** (repo root): a Render Blueprint for the API. One free web service in Singapore, `rootDir: Backend`, `npm ci` then `npm start`, health check at `/api/health` (from ticket 08). Every secret is declared with `sync: false`, so Render asks for it when the Blueprint is created and it never sits in git. `JWT_SECRET` uses `generateValue: true`, so Render creates a long random one.
-- **`Frontend/vercel.json`**: rewrites `/api/*` to the Render service, then sends every other path to `index.html` so that deep links like `/thesis/<id>` work on refresh. In production `VITE_API_URL` is `/`, so the app calls `/api/...` on its own origin.
+- **`Frontend/vercel.json`**: rewrites `/api/*` to the Render service, then sends every other path to `index.html` so that deep links like `/thesis/<id>` work on refresh. `VITE_API_URL` stays unset, so the app calls `/api/...` on its own origin, as it does in dev through Vite's proxy (ticket 08).
 - **Email goes through Brevo's HTTP API in production.** `mailer.js` now picks one of three transports from config: `brevo` when `BREVO_API_KEY` is set, `gmail` (SMTP) when only `EMAIL_USER` is set, and `none` (log a warning) otherwise. New settings: `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME`. The startup Gmail login check only runs when Gmail is the transport.
 - `Backend/package.json` pins `engines.node` to `22.x`, so Render runs the same Node version as local dev and the tests.
 - **`README.md`** rewritten: it described a book-lending system that never existed. It now covers what ethesis@nitt is, the roles, screenshots, the architecture, running locally, tests, the ADRs, and the Render cold-start warning.
@@ -25,4 +25,5 @@
 - **Cold starts.** Free Render services sleep after about 15 minutes with no traffic, and the next request waits while the container starts. It's a cost trade-off, not a bug, so the README says so up front.
 - **SPA fallback.** The React router handles `/thesis/<id>` in the browser. The static host has no such file, so it must serve `index.html` for unknown paths, or a refresh gives a 404.
 - **Dependency injection for I/O.** `brevoTransport({ fetch })` takes `fetch` as an argument, the same idea as `rearchive({ storage })` in ticket 06. The test passes a fake and checks the exact request, so it needs no network and no real key.
+- **Trusting proxies.** Behind proxies, the TCP peer is the last proxy, not the visitor. `TRUST_PROXY=2` tells Express how many hops of `X-Forwarded-For` to believe. Too few and everyone shares one IP for rate limiting; too many and a visitor can fake their IP by sending their own header.
 - **Health checks.** Render calls `/api/health` after each deploy and only routes traffic to the new version once it answers 200. A bad deploy then fails safely while the old version keeps serving.

@@ -1,48 +1,21 @@
 import React from 'react'
 import banner from '../assets/nitt.png'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { useState } from 'react';
 import { Search, X, Camera, Mic } from "lucide-react";
-import { useEffect } from 'react';
-import { jwtDecode } from 'jwt-decode';
+import { useSession, logout } from '@/lib/session';
 import { Button, Stack, Text } from "@chakra-ui/react"
 import CommandPalette from "../components/CommandPalette";
-import toast from "react-hot-toast";
 
 const Navbar = () => {
-    const [token,setToken] = useState(false);
-    const [role,setRole] = useState(null);
+    // The login cookie can't be read by scripts, so ask the API who this is.
+    // When the session ends, apiFetch's refresh fails and admin becomes null.
+    const { admin } = useSession();
+    const token = Boolean(admin);
+    const role = admin?.role;
     const navigate=useNavigate();
-    useEffect(() => {
-        const checkToken=()=>{
-            const token=localStorage.getItem("token");
-            if(token){
-                const decode=jwtDecode(token);
-                if (decode.exp * 1000 < Date.now()) {
-                    toast.success('Log in Session Expired',{duration:2000})
-                    localStorage.removeItem("token");
-                    setToken(false);
-                    setRole(null);
-                    navigate("/");
-                    return;
-                }
-                setToken(true);
-                setRole(decode.role);
-            }
-            else{
-                setToken(false);
-                setRole(null);
-            }
-        }
-        checkToken();
-        const interval = setInterval(checkToken, 1000);
-        return () => clearInterval(interval);
-    }, [])
 
-    const handleLogOut=()=>{
-        localStorage.removeItem("token");
-        setToken(false);
-        setRole(null);
+    const handleLogOut=async()=>{
+        await logout();
         navigate("/");
     }
     return (

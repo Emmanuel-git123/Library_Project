@@ -124,7 +124,9 @@ async function archive({ fields, authors, supervisors, pdf, storage, actor, cons
   return draft.toObject();
 }
 
-async function list({ author, supervisor, departmentId, degreeType, year } = {}, viewer = null) {
+// One page of theses, newest year first. `page` starts at 1. Returns the
+// items plus `total`, so the client can show "page 2 of 7".
+async function list({ author, supervisor, departmentId, degreeType, year, page = 1, limit = 20 } = {}, viewer = null) {
   const filter = { ...visibleTo(viewer) };
   if (year) filter.year = year;
   if (departmentId) filter.departmentId = departmentId;
@@ -133,8 +135,11 @@ async function list({ author, supervisor, departmentId, degreeType, year } = {},
   if (author) roleFilters.push(hasContributor(author, ROLES.AUTHOR));
   if (supervisor) roleFilters.push(hasContributor(supervisor, ROLES.SUPERVISOR));
   if (roleFilters.length) filter.$and = roleFilters;
-  const theses = await populated(Thesis.find(filter));
-  return theses.map((t) => presentFor(t, viewer));
+  const [theses, total] = await Promise.all([
+    populated(Thesis.find(filter).sort({ year: -1, _id: -1 }).skip((page - 1) * limit).limit(limit)),
+    Thesis.countDocuments(filter),
+  ]);
+  return { items: theses.map((t) => presentFor(t, viewer)), total, page, limit };
 }
 
 // Loads a raw (unpopulated) thesis document, or throws NotFound.
@@ -216,7 +221,9 @@ async function update(id, { fields, authors, supervisors }, actor) {
   if (authors !== undefined || supervisors !== undefined) {
     changes.contributors = toContributors({ authors, supervisors });
   }
-  const thesis = await Thesis.findByIdAndUpdate(id, changes, {
+  // $set with only the fields that passed validation: a field the request
+  // didn't mention is left alone, never overwritten with undefined.
+  const thesis = await Thesis.findByIdAndUpdate(id, { $set: changes }, {
     new: true,
     runValidators: true,
   }).catch((err) => {
@@ -227,22 +234,47 @@ async function update(id, { fields, authors, supervisors }, actor) {
   return present(await populated(Thesis.findById(id)));
 }
 
-async function remove(id, actor) {
+// Deletes the thesis, then its PDF. The database goes first: if S3 then
+// fails, we're left with an unused file (logged, so it can be cleaned up),
+// never with a thesis whose PDF is missing. Week 2 moves the S3 delete into a
+// retried background job.
+async function remove(id, actor, { storage } = {}) {
   await loadForWrite(id, actor);
-  await Thesis.findByIdAndDelete(id);
+  const thesis = await Thesis.findByIdAndDelete(id).lean();
+  if (!thesis) throw new NotFoundError('Thesis not found');
+  await domainEvents.emit('ThesisDeleted', {
+    thesisId: String(thesis._id),
+    departmentId: String(thesis.departmentId),
+    deletedBy: actor.id ? String(actor.id) : null,
+  });
+  if (storage && thesis.pdfUrl) {
+    await storage.remove(thesis.pdfUrl).catch((error) => {
+      console.error(`Thesis ${thesis._id} deleted, but its PDF ${thesis.pdfUrl} could not be removed:`, error.message);
+    });
+  }
 }
 
-// Persons who hold `role` on at least one thesis, with how many theses.
-async function peopleWithRole(role) {
-  return Thesis.aggregate([
+// One page of Persons who hold `role` on at least one thesis, with how many
+// theses, sorted by name. The department filter runs in the database, before
+// paging, so every page is full.
+async function peopleWithRole(role, { departmentId, page = 1, limit = 20 } = {}) {
+  const [result] = await Thesis.aggregate([
     { $unwind: '$contributors' },
     { $match: { 'contributors.role': role } },
     { $group: { _id: '$contributors.person', thesisCount: { $sum: 1 } } },
     { $lookup: { from: 'people', localField: '_id', foreignField: '_id', as: 'person' } },
     { $unwind: '$person' },
     { $replaceWith: { $mergeObjects: ['$person', { thesisCount: '$thesisCount' }] } },
-    { $sort: { name: 1 } },
+    ...(departmentId ? [{ $match: { departmentId: new mongoose.Types.ObjectId(String(departmentId)) } }] : []),
+    { $sort: { name: 1, _id: 1 } },
+    {
+      $facet: {
+        items: [{ $skip: (page - 1) * limit }, { $limit: limit }],
+        total: [{ $count: 'n' }],
+      },
+    },
   ]);
+  return { items: result.items, total: result.total[0]?.n ?? 0, page, limit };
 }
 
 module.exports = {

@@ -6,7 +6,7 @@ import { Button } from '@chakra-ui/react'
 import { Field, Input, NativeSelect, Box } from "@chakra-ui/react"
 import { Button1 } from '@/components/Button1';
 import { FormControlLabel, Switch } from '@mui/material';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, ALL } from '@/lib/api';
 // A scrollable list of Persons with a checkbox each.
 const PersonCheckboxes = ({ people, selected, onChange }) => (
     <div className="border p-2 max-h-40 overflow-y-auto">
@@ -94,7 +94,7 @@ const Upload = () => {
         }
         const fetchPeople = async () => {
             try {
-                const res = await apiFetch("/api/people")
+                const res = await apiFetch(`/api/people?${ALL}`)
                 const data = await res.json();
                 if (res.ok) {
                     setPeople(data.people);
@@ -145,7 +145,6 @@ const Upload = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        const token = localStorage.getItem("token");
         setLoading(true);
 
         if (authorIds.length === 0 || !dept || !degree) {
@@ -176,9 +175,6 @@ const Upload = () => {
         try {
             const res = await apiFetch('/api/thesis/create', {
                 method: 'POST',
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
                 body: formData,
             });
             if (res.ok) {
@@ -206,7 +202,6 @@ const Upload = () => {
 
     const handleNewAuthor = async (e) => {
         e.preventDefault();
-        const token = localStorage.getItem("token");
         if (!authorName || !authorDept) {
             toast.error("Please fill all required fields");
             return;
@@ -216,7 +211,6 @@ const Upload = () => {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
                 },
                 body: JSON.stringify({ name: authorName, departmentId: authorDept, rollNumber: authorRollNumber || undefined })
             })
@@ -240,7 +234,6 @@ const Upload = () => {
     }
     const handleNewSupervisor = async (e) => {
         e.preventDefault();
-        const token = localStorage.getItem("token");
 
         if (!supervisorName || !supervisorDept) {
             toast.error("Please fill all required fields");
@@ -252,7 +245,6 @@ const Upload = () => {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
                 },
                 body: JSON.stringify({
                     name: supervisorName,

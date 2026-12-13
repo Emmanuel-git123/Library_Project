@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { apiFetch } from '@/lib/api';
+import { apiFetch, ALL } from '@/lib/api';
 
 const SUPERVISORS_PER_PAGE = 2;
 
@@ -15,7 +15,7 @@ const Supervisors = () => {
     const fetchData = async () => {
       try {
         // Persons who are a Supervisor on at least one thesis.
-        const res = await apiFetch('/api/people?role=SUPERVISOR')
+        const res = await apiFetch(`/api/people?role=SUPERVISOR&${ALL}`)
         const data = await res.json()
 
         if (res.ok) {
