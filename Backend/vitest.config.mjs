@@ -14,6 +14,7 @@ export default defineConfig({
     env: {
       JWT_SECRET: 'test-only-secret',
       FRONTEND_URL: 'http://localhost:5173',
+      BREVO_API_KEY: '',
       EMAIL_USER: '',
       EMAIL_PASS: '',
     },
