@@ -19,11 +19,12 @@ The role a Person plays on a thesis they guided. One Person can be the Author of
 _Avoid_: Guide, advisor, professor
 
 **Admin**:
-A staff member who logs in to archive and manage theses. Admins join by invitation only.
+A department staff member or professor who logs in to archive theses. Admins join only by invitation from their Head Admin.
 _Avoid_: User
 
 **Head Admin**:
-An Admin who can also invite and manage other Admins.
+The Head of a Department (HoD), who decides which staff and professors in that department become Admins.
+_Avoid_: HoD (in code), super admin
 
 ### Theses
 
@@ -38,5 +39,8 @@ The programme a thesis was submitted for: B.Tech, M.A., M.Sc., M.Tech, M.Tech by
 The academic department a thesis belongs to.
 
 **Public Access Consent**:
-The Author's permission for the full text of their thesis to be opened by the public. Without it, only the thesis's metadata is public. It exists to reduce forgery and copying of thesis content.
+The Author's permission for the public to read the full text of their thesis in the browser. The Author tells an Admin, and the Admin records it. Without consent, only the thesis's metadata is public. It exists to reduce forgery and copying of theses.
+
+**Publishing**:
+Making a thesis visible to the public. The Admin who archived it checks its details and publishes it. There is no separate reviewer.
 _Avoid_: allowDownload (field name), permission
