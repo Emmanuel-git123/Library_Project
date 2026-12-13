@@ -42,23 +42,23 @@ describe('department routes', () => {
 
 describe('person routes', () => {
   it('anonymous callers and the Library Admin cannot write Persons', async () => {
-    expect((await request(app).post('/api/users').send({ name: 'A' })).status).toBe(401);
-    expect((await request(app).delete('/api/users/64b000000000000000000002')).status).toBe(401);
+    expect((await request(app).post('/api/people').send({ name: 'A' })).status).toBe(401);
+    expect((await request(app).delete('/api/people/64b000000000000000000002')).status).toBe(401);
     const lib = bearer('LIBRARY_ADMIN');
-    expect((await request(app).post('/api/users').set('Authorization', lib).send({ name: 'A' })).status).toBe(403);
-    expect((await request(app).put('/api/users/64b000000000000000000002').set('Authorization', lib).send({ name: 'A' })).status).toBe(403);
-    expect((await request(app).delete('/api/users/64b000000000000000000002').set('Authorization', lib)).status).toBe(403);
+    expect((await request(app).post('/api/people').set('Authorization', lib).send({ name: 'A' })).status).toBe(403);
+    expect((await request(app).put('/api/people/64b000000000000000000002').set('Authorization', lib).send({ name: 'A' })).status).toBe(403);
+    expect((await request(app).delete('/api/people/64b000000000000000000002').set('Authorization', lib)).status).toBe(403);
   });
 
   it('Admins and Head Admins get past the role check', async () => {
     const dept = await Department.create({ name: 'CSE' });
     for (const role of ['ADMIN', 'HEAD_ADMIN']) {
-      const res = await request(app).delete('/api/users/64b000000000000000000002').set('Authorization', bearer(role, dept._id));
+      const res = await request(app).delete('/api/people/64b000000000000000000002').set('Authorization', bearer(role, dept._id));
       expect([200, 404]).toContain(res.status);
     }
   });
 
   it('anyone can still read Persons', async () => {
-    expect((await request(app).get('/api/users')).status).toBe(200);
+    expect((await request(app).get('/api/people')).status).toBe(200);
   });
 });

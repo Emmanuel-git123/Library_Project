@@ -3,6 +3,7 @@ import 'react-pdf/dist/Page/AnnotationLayer.css';
 import { useParams, useSearchParams } from "react-router-dom";
 import { Document, Page, pdfjs } from "react-pdf";
 import { apiFetch } from '@/lib/api';
+import { authorNames } from '@/lib/people';
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 const PDFViewer = () => {
   const { id } = useParams();
@@ -37,7 +38,7 @@ const PDFViewer = () => {
 
         if(res.ok){
           setThesis(data.thesis);
-          setName(data.thesis.author.name);
+          setName(authorNames(data.thesis));
         }
       } catch (error) {
         console.error(error);

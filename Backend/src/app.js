@@ -7,7 +7,7 @@ const { config } = require('../config/env');
 
 const thesisRoutes = require('./Routes/thesisRoutes.js');
 const deptRoutes = require('./Routes/deptRoutes');
-const userRoutes = require('./Routes/userRoutes');
+const personRoutes = require('./Routes/personRoutes');
 const authRoutes = require('./Routes/authRoutes.js');
 
 const app = express();
@@ -18,7 +18,7 @@ app.use(express.urlencoded({ extended: true, limit: '30mb' }));
 
 app.use('/api/thesis', thesisRoutes);
 app.use('/api/depts', deptRoutes);
-app.use('/api/users', userRoutes);
+app.use('/api/people', personRoutes);
 app.use('/api/auth', authRoutes);
 
 module.exports = { app };
