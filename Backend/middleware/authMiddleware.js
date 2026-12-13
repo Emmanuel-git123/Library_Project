@@ -1,23 +1,5 @@
-const jwt = require('jsonwebtoken');
-const { config } = require('../config/env');
+// Kept so existing routes (thesisRoutes) keep working. New code should use
+// requireAuth from src/modules/access, which this simply re-exports.
+const { requireAuth } = require('../src/modules/access');
 
-const authMiddleware=(req,res,next)=>{
-    const authHeader=req.headers.authorization;
-
-    if(!authHeader||!authHeader.startsWith("Bearer ")){
-        return res.status(401).json({message:"Access denied, token is not provided"});
-    }
-
-    const token=authHeader.split(' ')[1];
-
-    try {
-        const decoded=jwt.verify(token,config.jwtSecret);
-        req.user=decoded;
-        next();
-    } catch (error) {
-        console.error("Invalid token:", error.message);
-        res.status(401).json({ message: "Invalid or expired token" });
-    }
-}
-
-module.exports=authMiddleware;
+module.exports = requireAuth;

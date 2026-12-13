@@ -14,12 +14,20 @@ const config = {
     .filter(Boolean),
   mongoUri: process.env.MONGO_URI,
   jwtSecret: process.env.JWT_SECRET,
+  // How long a login lasts, in jsonwebtoken's format ("10h", "15m").
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '10h',
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
   aws: {
     region: process.env.AWS_REGION,
     accessKeyId: process.env.AWS_ACCESS_KEY,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
     bucket: process.env.AWS_BUCKET_NAME,
+  },
+  // Read only by scripts/seed-library-admin.js, never by the running API.
+  libraryAdmin: {
+    email: process.env.LIBRARY_ADMIN_EMAIL,
+    password: process.env.LIBRARY_ADMIN_PASSWORD,
+    username: process.env.LIBRARY_ADMIN_USERNAME || 'Library Admin',
   },
   email: {
     user: process.env.EMAIL_USER,
