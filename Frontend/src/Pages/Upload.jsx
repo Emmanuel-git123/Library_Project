@@ -50,7 +50,7 @@ const Upload = () => {
     // const [supervisorEmail, setSupervisorEmail] = useState("");
     const [supervisorDept, setSupervisorDept] = useState("");
 
-    const [allowDownload,setAllowDownload] = useState(false);
+    const [consent,setConsent] = useState(false);
 
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
@@ -140,7 +140,7 @@ const Upload = () => {
         formData.append("pdf", pdfFile);
         formData.append("keywords", JSON.stringify(keywords.split(",").map(k => k.trim())));
         formData.append("year", extractedYear);
-        formData.append("allowDownload", allowDownload);
+        formData.append("consent", consent);
 
         try {
             const res = await apiFetch('/api/thesis/create', {
@@ -248,7 +248,7 @@ const Upload = () => {
         }
     }
     const handleChange=async()=>{
-        setAllowDownload((t)=>!t);
+        setConsent((t)=>!t);
     }
     return (
         <Box maxW="3xl" mx="auto" className='py-4 px-8 border'>
@@ -366,7 +366,7 @@ const Upload = () => {
                     <label>Year:</label>
                     <input value={year} onChange={(e) => setYear(e.target.value)} type="number" placeholder="Enter year" className="border"/>
                 </Field.Root>
-                <FormControlLabel  required control={<Switch onChange={handleChange} />} label="Allow Downlaod" />
+                <FormControlLabel control={<Switch checked={consent} onChange={handleChange} />} label="The Author has given Public Access Consent (the public may read the full text)" />
             </div>
             <Button colorPalette="cyan" loading={loading} loadingText="Saving..." onClick={handleSubmit} className='bg-gray-200 my-4 text-gray-700 px-3 py-1 text-sm rounded border hover:bg-gray-300'>Submit</Button>
         </Box>

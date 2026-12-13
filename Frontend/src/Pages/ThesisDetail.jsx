@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import { Button } from '@chakra-ui/react'
-import toast from 'react-hot-toast';
 import { apiFetch } from '@/lib/api';
 import PersonLinks from '@/components/PersonLinks';
 
@@ -15,7 +14,11 @@ const ThesisDetail = () => {
   useEffect(() => {
     const fetchThesis = async () => {
       try {
-        const thesisRes = await apiFetch(`/api/thesis/${id}`)
+        // An Admin's token lets them see their own department's drafts too.
+        const token = localStorage.getItem("token")
+        const thesisRes = await apiFetch(`/api/thesis/${id}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        })
         const data = await thesisRes.json()
 
         if (thesisRes.ok) {
@@ -31,14 +34,9 @@ const ThesisDetail = () => {
     fetchThesis()
   }, [id])
 
-  const getPdfViewUrl = async () => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      toast.error("User is not logged in");
-      return;
-    }
-    navigate(`/view/pdf/${id}`);
-  };
+  // Reading needs no login: the API checks publish status and consent.
+  const openReader = () => navigate(`/view/pdf/${id}`);
+  const canRead = thesis?.status === 'published' && thesis?.consent?.given;
 
   if (loading) {
     return (
@@ -76,15 +74,19 @@ const ThesisDetail = () => {
             <div className="flex-1">
               <div className="text-sm font-medium text-gray-800">PDF</div>
               <div className="text-xs text-gray-600">
-                (External or sample link)
+                {thesis.status !== 'published'
+                  ? 'Draft: not visible to the public yet'
+                  : canRead
+                    ? 'Read online (view only)'
+                    : 'The full text is not available to the public'}
               </div>
             </div>
-            {thesis.allowDownload && thesis.pdfUrl && (
+            {canRead && (
               <Button
-                onClick={getPdfViewUrl}
+                onClick={openReader}
                 className="bg-indigo-600 text-white px-3 py-1 text-sm rounded hover:bg-indigo-700"
               >
-                View
+                Read
               </Button>
             )}
           </div>

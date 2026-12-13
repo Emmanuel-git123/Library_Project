@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import 'react-pdf/dist/Page/AnnotationLayer.css';
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { Document, Page, pdfjs } from "react-pdf";
 import { apiFetch } from '@/lib/api';
 import { authorNames } from '@/lib/people';
@@ -9,22 +9,22 @@ const PDFViewer = () => {
   const { id } = useParams();
   const [fileUrl, setFileUrl] = useState(null);
   const [numPages, setNumPages] = useState(null);
-  const [thesis,setThesis] = useState(null);
   const [name,setName] = useState("");
+  const [error,setError] = useState("");
   useEffect(() => {
+    // Public: no login. The API answers 404 for a draft, 403 without consent,
+    // and otherwise a link that expires in 10 minutes.
     const fetchPdf = async () => {
       try {
-        const token = localStorage.getItem("token");
-        const res = await apiFetch(`/api/thesis/pdf/${id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-
+        const res = await apiFetch(`/api/thesis/pdf/${id}`);
+        if (res.status === 403) return setError("The author has not allowed the public to read this thesis.");
+        if (res.status === 404) return setError("This thesis was not found.");
         if (!res.ok) throw new Error("Failed to load");
-        
         const data = await res.json();
         setFileUrl(data.url);
       } catch (err) {
         console.error(err);
+        setError("Couldn't load the thesis. Please try again.");
       }
     };
     fetchPdf();
@@ -37,7 +37,6 @@ const PDFViewer = () => {
         const data=await res.json();
 
         if(res.ok){
-          setThesis(data.thesis);
           setName(authorNames(data.thesis));
         }
       } catch (error) {
@@ -56,6 +55,7 @@ const PDFViewer = () => {
 
   return (
     <div onContextMenu={handleContextMenu} className="select-none bg-gray-400 p-5 flex flex-col items-center">
+      {error && <div className="bg-white text-gray-700 p-4 rounded">{error}</div>}
       {fileUrl && <Document file={fileUrl} onLoadSuccess={onDocumentLoadSuccess} loading={<div>Loading PDF...</div>}>
       {numPages &&Array.from(new Array(numPages),(el,index)=>(
         <div key={index} className="mb-6 flex justify-center">

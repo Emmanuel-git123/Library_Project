@@ -21,6 +21,9 @@ export function thesisFields(departmentId, contributors, extra = {}) {
     pdfUrl: 'thesis_pdfs/x.pdf',
     keywords: ['things'],
     year: 2025,
+    // Published by default so listing tests see it; drafts are hidden from
+    // the public (ticket 05). Pass { status: 'draft' } to test drafts.
+    status: 'published',
     contributors,
     ...extra,
   };

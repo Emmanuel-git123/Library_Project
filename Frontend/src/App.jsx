@@ -17,6 +17,7 @@ import ThesisDetail from './Pages/ThesisDetail'
 import Upload from './Pages/Upload'
 import { Toaster } from 'react-hot-toast'
 import ProtectedRoute from './components/ProtectedRoute'
+import AdminTheses from './Pages/AdminTheses'
 import AdminInvite from './Pages/AdminInvite'
 import ExtractMetaData from './Pages/ExtractMetaData'
 import PDFViewer from './components/PDFViewer'
@@ -46,7 +47,9 @@ const App = () => {
         <Route path='/view/thesis_type/:id' element={<ThesisListing/>}/>
         <Route path='/view/upload/submit/:id' element={<ProtectedRoute> <Upload/></ProtectedRoute>}/>
         <Route path='/view/upload/submit' element={<ProtectedRoute> <Upload/></ProtectedRoute>}/>
-        <Route path='/view/pdf/:id' element={<ProtectedRoute><PDFViewer/></ProtectedRoute>}/>
+        {/* Public: the API decides whether the full text may be read (published + consent). */}
+        <Route path='/view/pdf/:id' element={<PDFViewer/>}/>
+        <Route path='/admin/theses' element={<ProtectedRoute><AdminTheses/></ProtectedRoute>}/>
         <Route path='/view/upload' element={<ProtectedRoute> <ExtractMetaData/></ProtectedRoute>}/>
         <Route path='/admin/invite' element={<ProtectedRoute><AdminInvite/></ProtectedRoute>}/>
         <Route path='/thesis/:id' element={<ThesisDetail/>}/>

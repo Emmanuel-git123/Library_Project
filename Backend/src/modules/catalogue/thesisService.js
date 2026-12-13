@@ -30,6 +30,30 @@ function present(thesis) {
   return { ...thesis, authors: withRole(ROLES.AUTHOR), supervisors: withRole(ROLES.SUPERVISOR) };
 }
 
+// Admins and Head Admins work on their own department's theses, drafts
+// included. Everyone else (the public, the Library Admin) is a reader.
+const STAFF_ROLES = ['ADMIN', 'HEAD_ADMIN'];
+const isStaffOf = (viewer, departmentId) =>
+  Boolean(viewer && STAFF_ROLES.includes(viewer.role) && viewer.status === 'active' && viewer.departmentId) &&
+  String(viewer.departmentId) === String(departmentId?._id || departmentId);
+
+// What a reader may see of a thesis. The storage key and who recorded consent
+// stay with staff; the public only learns whether consent was given.
+function presentFor(thesis, viewer) {
+  const shown = present(thesis);
+  if (isStaffOf(viewer, thesis.departmentId)) return shown;
+  const { pdfUrl, publishedBy, consent, ...rest } = shown;
+  return { ...rest, consent: { given: Boolean(consent?.given) } };
+}
+
+// Readers see only published theses; staff also see their department's drafts.
+function visibleTo(viewer) {
+  if (viewer && STAFF_ROLES.includes(viewer.role) && viewer.status === 'active' && viewer.departmentId) {
+    return { $or: [{ status: 'published' }, { departmentId: viewer.departmentId }] };
+  }
+  return { status: 'published' };
+}
+
 function populated(query) {
   return query
     .populate('contributors.person', PERSON_FIELDS)
@@ -74,7 +98,9 @@ async function loadForWrite(id, actor) {
 // The department is always the archiving Admin's own, whatever the form says.
 // The old code also pushed the thesis id onto every Person, a second write
 // that could fail halfway; the contributors list replaces that.
-async function archive({ fields, authors, supervisors, pdf, storage, actor }) {
+// Every thesis starts as a draft; publishing is its own step. If the Author
+// has already told the Admin they consent, it is recorded with the archive.
+async function archive({ fields, authors, supervisors, pdf, storage, actor, consentGiven = false }) {
   assertCanWrite(actor);
   const contributors = toContributors({ authors, supervisors });
   const draft = new Thesis({
@@ -82,7 +108,9 @@ async function archive({ fields, authors, supervisors, pdf, storage, actor }) {
     departmentId: actor.departmentId,
     contributors,
     pdfUrl: 'pending',
+    status: 'draft',
   });
+  if (consentGiven) draft.consent = { given: true, recordedBy: actor.id, recordedAt: new Date() };
   await draft.validate().catch((err) => {
     throw new ValidationError(err.message);
   });
@@ -96,8 +124,8 @@ async function archive({ fields, authors, supervisors, pdf, storage, actor }) {
   return draft.toObject();
 }
 
-async function list({ author, supervisor, departmentId, degreeType, year } = {}) {
-  const filter = {};
+async function list({ author, supervisor, departmentId, degreeType, year } = {}, viewer = null) {
+  const filter = { ...visibleTo(viewer) };
   if (year) filter.year = year;
   if (departmentId) filter.departmentId = departmentId;
   if (degreeType) filter.degreeType = degreeType;
@@ -106,14 +134,79 @@ async function list({ author, supervisor, departmentId, degreeType, year } = {})
   if (supervisor) roleFilters.push(hasContributor(supervisor, ROLES.SUPERVISOR));
   if (roleFilters.length) filter.$and = roleFilters;
   const theses = await populated(Thesis.find(filter));
-  return theses.map(present);
+  return theses.map((t) => presentFor(t, viewer));
 }
 
-async function getById(id) {
+// Loads a raw (unpopulated) thesis document, or throws NotFound.
+async function load(id) {
+  const thesis = mongoose.isValidObjectId(id) ? await Thesis.findById(id) : null;
+  if (!thesis) throw new NotFoundError('Thesis not found');
+  return thesis;
+}
+
+// A draft answers 404, not 403, to anyone who can't see it: the public
+// shouldn't even learn that an unpublished thesis exists.
+async function getById(id, viewer = null) {
   if (!mongoose.isValidObjectId(id)) throw new NotFoundError('Thesis not found');
   const thesis = await populated(Thesis.findById(id));
   if (!thesis) throw new NotFoundError('Thesis not found');
-  return present(thesis);
+  if (thesis.status !== 'published' && !isStaffOf(viewer, thesis.departmentId)) {
+    throw new NotFoundError('Thesis not found');
+  }
+  return presentFor(thesis, viewer);
+}
+
+// Makes a draft public. Publishing twice is a no-op and emits nothing,
+// so a double click (or a retried request) can't announce it twice.
+async function publish(id, actor) {
+  assertCanWrite(actor);
+  const thesis = await load(id);
+  assertCanWrite(actor, thesis.departmentId);
+  if (thesis.status !== 'published') {
+    thesis.status = 'published';
+    thesis.publishedAt = new Date();
+    thesis.publishedBy = actor.id;
+    await thesis.save();
+    await domainEvents.emit('ThesisPublished', {
+      thesisId: String(thesis._id),
+      departmentId: String(thesis.departmentId),
+      publishedBy: String(actor.id),
+    });
+  }
+  return getById(id, actor);
+}
+
+// Records that the Author gave, or withdrew, Public Access Consent.
+// Only a real change is saved and announced.
+async function setConsent(id, given, actor) {
+  if (typeof given !== 'boolean') throw new ValidationError('`given` must be true or false');
+  assertCanWrite(actor);
+  const thesis = await load(id);
+  assertCanWrite(actor, thesis.departmentId);
+  if (Boolean(thesis.consent?.given) !== given) {
+    thesis.consent = { given, recordedBy: actor.id, recordedAt: new Date() };
+    await thesis.save();
+    await domainEvents.emit('ConsentChanged', {
+      thesisId: String(thesis._id),
+      departmentId: String(thesis.departmentId),
+      given,
+      recordedBy: String(actor.id),
+    });
+  }
+  return getById(id, actor);
+}
+
+// The only way to the full text. Checked on every request, so withdrawing
+// consent stops new links at once. A link already issued keeps working until
+// it expires, which is why links are short-lived (10 minutes).
+const READ_LINK_SECONDS = 600;
+async function getReadLink(id, storage) {
+  const thesis = mongoose.isValidObjectId(id) ? await Thesis.findById(id).lean() : null;
+  if (!thesis || thesis.status !== 'published') throw new NotFoundError('Thesis not found');
+  if (!thesis.consent?.given) {
+    throw new ForbiddenError('The Author has not given consent for the public to read this thesis');
+  }
+  return storage.signedGetUrl(thesis.pdfUrl, READ_LINK_SECONDS);
 }
 
 // A thesis can't change department: `departmentId` is dropped from the changes.
@@ -130,7 +223,8 @@ async function update(id, { fields, authors, supervisors }, actor) {
     throw new ValidationError(err.message);
   });
   if (!thesis) throw new NotFoundError('Thesis not found');
-  return getById(id);
+  // The editor sees the full record, whatever its status.
+  return present(await populated(Thesis.findById(id)));
 }
 
 async function remove(id, actor) {
@@ -151,4 +245,16 @@ async function peopleWithRole(role) {
   ]);
 }
 
-module.exports = { assertCanWrite, archive, list, getById, update, remove, peopleWithRole, ROLES };
+module.exports = {
+  assertCanWrite,
+  archive,
+  list,
+  getById,
+  update,
+  remove,
+  publish,
+  setConsent,
+  getReadLink,
+  peopleWithRole,
+  ROLES,
+};

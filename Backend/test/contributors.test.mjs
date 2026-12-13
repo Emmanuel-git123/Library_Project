@@ -46,7 +46,10 @@ describe('a thesis with several Authors', () => {
     const created = await archive(dept, { authors: [a1, a2], supervisors: [guide] });
     expect(created.status).toBe(201);
 
-    const res = await request(app).get(`/api/thesis/${created.body.thesis._id}`);
+    // A new thesis is a draft, so read it as an Admin of its department.
+    const res = await request(app)
+      .get(`/api/thesis/${created.body.thesis._id}`)
+      .set('Authorization', `Bearer ${tokens.admin({ departmentId: String(dept._id) })}`);
     expect(res.status).toBe(200);
     const { thesis } = res.body;
     expect(thesis.authors.map((p) => p.name)).toEqual(['Asha Rao', 'Bala Kumar']);
