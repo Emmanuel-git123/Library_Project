@@ -1,0 +1,3 @@
+# Consented theses are view-only, with an on-screen watermark as a stopgap
+
+Professors want to limit forgery and copying of theses. So even with Public Access Consent, the full text is shown only in an in-browser reader, through a link that expires after a few minutes. Downloads, right-click and text selection are disabled, and the Author's name is overlaid on each page. This deters casual copying but doesn't stop a determined copier, who can still take screenshots. The overlay is a temporary measure. The plan after the pitch is to stamp a watermark into the rendered pages on the server, and to rely on the archive's dated record of authorship as the real proof of who wrote a thesis.
