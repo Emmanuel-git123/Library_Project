@@ -1,61 +1,47 @@
-const { Department } = require("../../models/Department");
+// Express 5 passes a rejected promise from an async handler to the central
+// error handler (src/http/errors.js), so these need no try/catch. The body was
+// already checked by the department schema in src/http/schemas.js.
+const mongoose = require('mongoose');
+const { Department } = require('../../models/Department');
+
+const notFound = (res) => res.status(404).json({ message: 'Department not found' });
+const conflict = (error) => {
+    if (error.code === 11000) return Object.assign(new Error('A department with this name already exists'), { status: 409 });
+    return error;
+};
 
 const createDepartment = async (req, res) => {
-    try {
-        const newDept = new Department(req.body);
-        await newDept.save();
-        res.status(201).json({ message: "Department created", department: newDept });
-    } catch (error) {
-        console.error("Error creating department:", error);
-        res.status(500).json({ message: error.message, error });
-    }
+    const department = await Department.create({ name: req.body.name }).catch((e) => Promise.reject(conflict(e)));
+    res.status(201).json({ message: 'Department created', department });
 };
 
 const getAllDepartments = async (req, res) => {
-    try {
-        const departments = await Department.find();
-        res.status(200).json({ count: departments.length, departments });
-    } catch (error) {
-        console.error("Error getting departments:", error);
-        res.status(500).json({ message: "Internal Server Error" });
-    }
+    const departments = await Department.find().sort({ name: 1 }).lean();
+    res.status(200).json({ count: departments.length, departments });
 };
 
 const getDepartmentById = async (req, res) => {
-    try {
-        const dept = await Department.findById(req.params.id);
-        if (!dept) return res.status(404).json({ message: "Department not found" });
-        res.status(200).json({ department: dept });
-    } catch (error) {
-        console.error("Error getting department:", error);
-        res.status(500).json({ message: "Internal Server Error" });
-    }
+    const department = mongoose.isValidObjectId(req.params.id) ? await Department.findById(req.params.id).lean() : null;
+    if (!department) return notFound(res);
+    res.status(200).json({ department });
 };
 
 const updateDepartment = async (req, res) => {
-    try {
-        const dept = await Department.findByIdAndUpdate(req.params.id, req.body, { new: true });
-        res.status(200).json({ message: "Department updated", department: dept });
-    } catch (error) {
-        console.error("Error updating department:", error);
-        res.status(500).json({ message: "Internal Server Error" });
-    }
+    if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
+    const department = await Department.findByIdAndUpdate(
+        req.params.id,
+        { $set: { name: req.body.name } },
+        { new: true, runValidators: true },
+    ).lean().catch((e) => Promise.reject(conflict(e)));
+    if (!department) return notFound(res);
+    res.status(200).json({ message: 'Department updated', department });
 };
 
 const deleteDepartment = async (req, res) => {
-    try {
-        await Department.findByIdAndDelete(req.params.id);
-        res.status(200).json({ message: "Department deleted" });
-    } catch (error) {
-        console.error("Error deleting department:", error);
-        res.status(500).json({ message: "Internal Server Error" });
-    }
+    if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
+    const department = await Department.findByIdAndDelete(req.params.id);
+    if (!department) return notFound(res);
+    res.status(200).json({ message: 'Department deleted' });
 };
 
-module.exports = {
-    createDepartment,
-    getAllDepartments,
-    getDepartmentById,
-    updateDepartment,
-    deleteDepartment
-};
+module.exports = { createDepartment, getAllDepartments, getDepartmentById, updateDepartment, deleteDepartment };

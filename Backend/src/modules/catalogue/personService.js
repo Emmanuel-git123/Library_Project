@@ -16,15 +16,24 @@ async function create(data) {
 // With a role, lists only Persons who hold that role on some thesis
 // (the Authors and Supervisors pages). Without one, lists every Person
 // (the upload form's pickers).
-async function list({ role, departmentId } = {}) {
+// Returns one page: { items, total, page, limit }.
+async function list({ role, departmentId, page = 1, limit = 20 } = {}) {
   if (role) {
     const wanted = String(role).toUpperCase();
     if (!Object.values(ROLES).includes(wanted)) throw new ValidationError(`Unknown role ${role}`);
-    const people = await thesisService.peopleWithRole(wanted);
-    return departmentId ? people.filter((p) => String(p.departmentId) === String(departmentId)) : people;
+    return thesisService.peopleWithRole(wanted, { departmentId, page, limit });
   }
   const filter = departmentId ? { departmentId } : {};
-  return Person.find(filter).populate('departmentId', 'name').sort({ name: 1 }).lean();
+  const [items, total] = await Promise.all([
+    Person.find(filter)
+      .populate('departmentId', 'name')
+      .sort({ name: 1, _id: 1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+    Person.countDocuments(filter),
+  ]);
+  return { items, total, page, limit };
 }
 
 async function getById(id) {
@@ -34,7 +43,8 @@ async function getById(id) {
 }
 
 async function update(id, data) {
-  const person = await Person.findByIdAndUpdate(id, data, { new: true, runValidators: true })
+  // $set only the validated fields that were sent; the rest stay as they are.
+  const person = await Person.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true })
     .lean()
     .catch((e) => Promise.reject(asValidationError(e)));
   if (!person) throw new NotFoundError('Person not found');

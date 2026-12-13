@@ -18,6 +18,9 @@ const personSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// Listing a department's Persons by name.
+personSchema.index({ departmentId: 1, name: 1 });
+
 const Person = mongoose.models.Person || mongoose.model('Person', personSchema);
 
 module.exports = { Person };

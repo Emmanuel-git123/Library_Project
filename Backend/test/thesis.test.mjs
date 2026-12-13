@@ -14,7 +14,7 @@ describe('GET /api/thesis', () => {
   it('returns 200 and an empty list when nothing is archived', async () => {
     const res = await request(app).get('/api/thesis');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ count: 0, required_thesis: [] });
+    expect(res.body).toMatchObject({ count: 0, total: 0, required_thesis: [] });
   });
 
   it('returns the archived theses with their department and contributors', async () => {

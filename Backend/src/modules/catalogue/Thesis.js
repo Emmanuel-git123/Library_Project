@@ -47,7 +47,12 @@ const thesisSchema = new mongoose.Schema(
 );
 
 // Lets "theses where Person X is an Author" use an index instead of a scan.
+// Its first field also serves lookups by Person alone, so no separate
+// { 'contributors.person': 1 } index is needed.
 thesisSchema.index({ 'contributors.person': 1, 'contributors.role': 1 });
+// The browse pages: by department (newest first), and by degree type.
+thesisSchema.index({ departmentId: 1, year: -1 });
+thesisSchema.index({ degreeType: 1, year: -1 });
 // Public listings always filter on status.
 thesisSchema.index({ status: 1, year: -1 });
 

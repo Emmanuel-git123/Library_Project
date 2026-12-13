@@ -7,7 +7,7 @@
 // Callers don't change: they keep calling emit(name, payload).
 //
 // Event names in use: InviteSent, AdminJoined (ticket 02); ThesisArchived,
-// ThesisPublished, ConsentChanged (later tickets).
+// ThesisPublished, ConsentChanged (ticket 05); ThesisDeleted (ticket 08).
 
 const handlers = new Map(); // name -> Set of handler functions
 const anyHandlers = new Set(); // handlers that see every event (tests, Activity Log)
